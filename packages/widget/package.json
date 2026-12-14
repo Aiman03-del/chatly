@@ -1,0 +1,54 @@
+{
+  "description": "Paste your store link \u2014 Chatly reads it and answers your customers. Free open-source chat widget that learns products, prices, delivery and payment from your website itself. No API key, no config catalogue.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./scan": {
+      "types": "./dist/scan.d.ts",
+      "import": "./dist/scan.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "chat-widget",
+    "ecommerce",
+    "whatsapp",
+    "ai-chat",
+    "small-business",
+    "react",
+    "mcp",
+    "open-source"
+  ],
+  "license": "MIT",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "name": "chatly",
+  "peerDependencies": {
+    "react": ">=17",
+    "react-dom": ">=17"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.2.0",
+  "bin": {
+    "chatly": "./dist/cli.js"
+  }
+}

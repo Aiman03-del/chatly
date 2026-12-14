@@ -1,0 +1,31 @@
+{
+  "bin": {
+    "chatly-mcp": "./dist/index.js"
+  },
+  "description": "MCP server that lets Claude, Cursor and other AI coding tools scan a store website and install Chatly, the free chat widget that reads the site itself.",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "chatly",
+    "chat-widget",
+    "claude",
+    "cursor"
+  ],
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "chatly-mcp",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --external chatly --external chatly/scan",
+    "test": "npm --prefix ../widget run build && npm run build && node test/smoke.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.2.0",
+  "dependencies": {
+    "chatly": "^0.2.0"
+  }
+}
