@@ -1,5 +1,6 @@
 {
   "buildCommand": "cd ../.. && npm run build --workspace=chatly && npm run build --workspace=@chatly/demo",
   "outputDirectory": "dist",
-  "framework": "vite"
+  "framework": "vite",
+  "installCommand": "cd ../.. && npm install"
 }
