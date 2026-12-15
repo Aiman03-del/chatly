@@ -5,6 +5,7 @@
   "description": "MCP server that lets Claude, Cursor and other AI coding tools scan a store website and install Chatly, the free chat widget that reads the site itself.",
   "files": [
     "dist",
+    "!dist/*.map",
     "README.md"
   ],
   "keywords": [
