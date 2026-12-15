@@ -375,7 +375,7 @@ export default function App() {
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow">
-              <span className="badge">v0.2.0</span> {PACKAGE_NAME} · MIT · no API key
+              <span className="badge">v0.3.0</span> {PACKAGE_NAME} · MIT · no API key
             </p>
             <h1>
               A chat widget that
@@ -750,6 +750,12 @@ $ npx chatly-widget scan yourstore.com
               ['WhatsApp optional, never demanded', 'Number on the site? Chatly finds and uses it. No number? It works without it and never asks your customers for one.'],
               ['Five languages built in', 'English, Spanish, Portuguese, Hindi and Bangla, auto-detected per message. Prices stay exactly as your site shows them.'],
               ['Also an MCP server', `${MCP_PACKAGE_NAME} lets Cursor or Claude Code scan a store and install Chatly for you, in one step. No API key, no monthly bill.`],
+              ['Remembers the conversation', 'Ask about a serum, then "how much is it?" — Chatly knows which product you mean, in every language it speaks.'],
+              ['Recommends like a shopkeeper', '"For dry skin, which one?" gets matching products from your catalogue, with prices and stock.'],
+              ['Understands budgets', '"What do you have under $20?" lists what fits, cheapest first — and honestly names the cheapest when nothing fits.'],
+              ['Compares products', 'Two products side by side: price, stock, sizes and description, with the factual difference stated plainly.'],
+              ['Orders inside the chat', 'Name, address and phone collected in chat, then sent to your WhatsApp as a ready order summary.'],
+              ['Two questions at once', '"Price and delivery charge?" gets both answers. Typos like "delivry" are understood too.'],
             ].map(([title, body]) => (
               <article className="feature" key={title}>
                 <h3>{title}</h3>
