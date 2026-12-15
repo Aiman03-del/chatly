@@ -24,7 +24,7 @@ export function normalize(text: string): string {
     .replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)))
     .replace(/[०-९]/g, (d) => String(HI_DIGITS.indexOf(d)))
     .toLowerCase()
-    .replace(/[?!.,;:'"()[\]{}|/\\_-]+/g, ' ')
+    .replace(/[?!¿¡.,;:'"()[\]{}|/\\_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -37,18 +37,18 @@ const BANGLISH_WORDS = new Set([
   'dam', 'daam', 'koto', 'ache', 'ase', 'korbo', 'korben', 'chai', 'lagbe',
   'kinbo', 'kinte', 'pawa', 'jabe', 'pathano', 'dokane', 'kothay', 'kokhon',
   'bhai', 'apu', 'janaben', 'bolen', 'dekhte', 'nite', 'hobe', 'naki',
-  'saiz', 'dhonnobad',
+  'saiz', 'dhonnobad', 'tumi', 'apni', 'manush', 'tomar', 'apnar', 'korte', 'paro', 'paren', 'kemon', 'acho', 'achen',
 ]);
 const SPANISH_WORDS = new Set([
   'precio', 'cuanto', 'cuánto', 'cuesta', 'tienen', 'envio', 'envío',
-  'gracias', 'hola', 'comprar', 'pedido', 'disponible', 'talla',
+  'gracias', 'hola', 'comprar', 'pedido', 'disponible', 'talla', 'eres', 'quien', 'quién', 'llamas',
 ]);
 const PORTUGUESE_WORDS = new Set([
   'preco', 'preço', 'quanto', 'custa', 'entrega', 'frete', 'obrigado',
-  'obrigada', 'ola', 'olá', 'comprar', 'pedido', 'estoque', 'tamanho',
+  'obrigada', 'ola', 'olá', 'comprar', 'pedido', 'estoque', 'tamanho', 'voce', 'você', 'quem', 'nome', 'robô',
 ]);
 const HINGLISH_WORDS = new Set([
-  'kitna', 'kitne', 'chahiye', 'milega', 'bhejo', 'dukan', 'kab', 'hai',
+  'kitna', 'kitne', 'chahiye', 'milega', 'bhejo', 'dukan', 'kab', 'hai', 'tum', 'aap', 'kaun', 'insaan', 'kaise',
 ]);
 
 export function detectLanguage(text: string): DetectedLanguage {
@@ -68,10 +68,13 @@ export function detectLanguage(text: string): DetectedLanguage {
   return 'en';
 }
 
-const INTENT_KEYWORDS: Record<Exclude<AnswerIntent, 'product' | 'unknown'>, string[]> = {
+const INTENT_KEYWORDS: Record<Exclude<AnswerIntent, 'product' | 'unknown' | 'identity'>, string[]> = {
   greeting: [
     'hi', 'hello', 'hey', 'hola', 'ola', 'olá', 'namaste', 'salam', 'assalamu',
     'হাই', 'হ্যালো', 'সালাম', 'আসসালামু', 'नमस्ते',
+    'how are you', 'how r u', 'kemon acho', 'kemon achen', 'কেমন আছো', 'কেমন আছেন',
+    'cómo estás', 'como estas', 'como você está', 'como voce esta',
+    'कैसे हो', 'कैसे हैं', 'kaise ho',
   ],
   price: [
     'price', 'cost', 'how much', 'precio', 'cuanto', 'cuánto', 'cuesta',
@@ -111,6 +114,55 @@ const INTENT_KEYWORDS: Record<Exclude<AnswerIntent, 'product' | 'unknown'>, stri
   thanks: ['thanks', 'thank', 'gracias', 'obrigado', 'obrigada', 'dhonnobad', 'ধন্যবাদ', 'धन्यवाद', 'शुक्रिया'],
 };
 
+
+/**
+ * "Are you AI?" and friends, in every supported language. Phrases, not
+ * single words, so a product that happens to contain "AI" or "robot" in
+ * its name still gets a shop answer (shop intents are checked first).
+ */
+const IDENTITY_PHRASES = [
+  // English
+  'are you ai', 'are you an ai', 'are you a bot', 'are you bot',
+  'are you a robot', 'are you robot', 'are you human', 'are you a human',
+  'are you real', 'real person', 'who are you', 'what is your name',
+  'whats your name', 'your name', 'what can you do', 'what do you do',
+  'are you chatgpt', 'are you automated', 'is this ai', 'is this a bot',
+  'human or bot', 'human or ai', 'bot or human', 'ai or human',
+  'talk to a human', 'talking to a human', 'speak to a human',
+  // Spanish
+  'eres un robot', 'eres humano', 'eres humana', 'eres una ia', 'eres ia',
+  'eres un bot', 'quién eres', 'quien eres', 'cómo te llamas',
+  'como te llamas', 'qué puedes hacer', 'que puedes hacer', 'eres real',
+  // Portuguese
+  'você é um robô', 'voce e um robo', 'você é humano', 'voce e humano',
+  'você é uma ia', 'voce e uma ia', 'quem é você', 'quem e voce',
+  'qual é o seu nome', 'qual seu nome', 'o que você pode fazer',
+  'o que voce pode fazer', 'o que você faz', 'o que voce faz',
+  // Hindi / Hinglish
+  'क्या तुम ai हो', 'क्या आप ai हैं', 'तुम कौन हो', 'आप कौन हैं',
+  'तुम्हारा नाम क्या है', 'आपका नाम क्या है', 'क्या तुम इंसान हो',
+  'क्या आप इंसान हैं', 'तुम क्या कर सकते हो', 'आप क्या कर सकते हैं',
+  'रोबोट हो', 'बॉट हो',
+  'tum kaun ho', 'aap kaun ho', 'tumhara naam kya hai', 'aapka naam kya hai',
+  'kya tum ai ho', 'kya aap ai ho', 'tum robot ho', 'aap robot ho',
+  'tum insaan ho', 'aap insaan ho', 'tum kya kar sakte ho',
+  // Bangla script
+  'তুমি কি ai', 'আপনি কি ai', 'তুমি কি মানুষ', 'আপনি কি মানুষ',
+  'তুমি কে', 'আপনি কে', 'তোমার নাম কি', 'আপনার নাম কি',
+  'তুমি কি রোবট', 'আপনি কি রোবট', 'তুমি কি বট', 'আপনি কি বট',
+  'তুমি কি করতে পারো', 'আপনি কি করতে পারেন', 'মানুষ নাকি', 'ai নাকি',
+  // Banglish
+  'tumi ki ai', 'apni ki ai', 'tumi ki manush', 'apni ki manush',
+  'tumi ke', 'apni ke', 'tomar naam ki', 'apnar naam ki',
+  'tumi ki robot', 'apni ki robot', 'tumi ki bot', 'apni ki bot',
+  'tumi ki korte paro', 'apni ki korte paren', 'manush naki', 'ai naki',
+];
+
+function isIdentityQuestion(normalized: string): boolean {
+  const padded = ` ${normalized} `;
+  return IDENTITY_PHRASES.some((p) => padded.includes(` ${p} `) || normalized === p);
+}
+
 function hasKeyword(words: string[], normalized: string, keywords: string[]): boolean {
   return keywords.some((k) => (k.includes(' ') ? normalized.includes(k) : words.includes(k)));
 }
@@ -126,6 +178,9 @@ export function detectIntent(text: string): AnswerIntent {
       return intent;
     }
   }
+  // "Are you AI?" — after shop questions, so "are you AI, what's the
+  // price of X?" still answers the price.
+  if (isIdentityQuestion(normalized)) return 'identity';
   // "ki ki ache" / "what do you have" means the catalogue, not a stock check.
   if (
     normalized.includes('ki ki') ||
@@ -202,6 +257,7 @@ type Lang = DetectedLanguage;
 
 interface Strings {
   greeting: (shop: string) => string;
+  identity: (shop: string, hasWhatsapp: boolean) => string;
   thanks: string;
   unknown: string;
   noInfo: string;
@@ -226,6 +282,8 @@ interface Strings {
 const STRINGS: Record<Lang, Strings> = {
   en: {
     greeting: (shop) => `Hello! Welcome to ${shop}. Ask me about prices, stock, sizes, delivery or payment — I reply right away.`,
+    identity: (shop, wa) =>
+      `Yes — I'm Chatly, an automated assistant for ${shop}, not a human. I answer instantly from the store's own price, stock and delivery information. ${wa ? 'If you would like to talk to a person, tap below to message the store on WhatsApp.' : 'Ask me about prices, stock or delivery and I will help right away.'}`,
     thanks: 'You are most welcome! Anything else you would like to know?',
     unknown:
       "Sorry, I don't have that information yet. Leave your name and number, or tap below to ask the store directly on WhatsApp — they will reply personally.",
@@ -251,6 +309,8 @@ const STRINGS: Record<Lang, Strings> = {
   },
   es: {
     greeting: (shop) => `¡Hola! Bienvenido a ${shop}. Pregúntame por precios, stock, tallas, envío o pago — respondo al instante.`,
+    identity: (shop, wa) =>
+      `Sí, soy Chatly, un asistente automático de ${shop}, no una persona. Respondo al instante con los precios, el stock y la información de envío de la tienda. ${wa ? 'Si quieres hablar con una persona, toca abajo para escribir a la tienda por WhatsApp.' : 'Pregúntame por precios, stock o envío y te ayudo enseguida.'}`,
     thanks: '¡De nada! ¿Quieres saber algo más?',
     unknown:
       'Perdón, todavía no tengo esa información. Deja tu nombre y número, o toca abajo para preguntar directamente a la tienda por WhatsApp.',
@@ -276,6 +336,8 @@ const STRINGS: Record<Lang, Strings> = {
   },
   pt: {
     greeting: (shop) => `Olá! Bem-vindo à ${shop}. Pergunte sobre preços, estoque, tamanhos, entrega ou pagamento — respondo na hora.`,
+    identity: (shop, wa) =>
+      `Sim, sou o Chatly, um assistente automático da ${shop}, não uma pessoa. Respondo na hora com os preços, o estoque e as informações de entrega da loja. ${wa ? 'Se quiser falar com uma pessoa, toque abaixo para chamar a loja no WhatsApp.' : 'Pergunte sobre preços, estoque ou entrega e eu ajudo na hora.'}`,
     thanks: 'De nada! Quer saber mais alguma coisa?',
     unknown:
       'Desculpe, ainda não tenho essa informação. Deixe seu nome e número, ou toque abaixo para perguntar direto à loja no WhatsApp.',
@@ -301,6 +363,8 @@ const STRINGS: Record<Lang, Strings> = {
   },
   hi: {
     greeting: (shop) => `नमस्ते! ${shop} में आपका स्वागत है। कीमत, स्टॉक, साइज़, डिलीवरी या पेमेंट के बारे में पूछिए — मैं तुरंत जवाब देता हूँ।`,
+    identity: (shop, wa) =>
+      `हाँ, मैं Chatly हूँ — ${shop} का एक ऑटोमेटेड असिस्टेंट, इंसान नहीं। मैं दुकान की अपनी कीमत, स्टॉक और डिलीवरी जानकारी से तुरंत जवाब देता हूँ। ${wa ? 'अगर आप किसी इंसान से बात करना चाहते हैं, तो नीचे दबाकर WhatsApp पर दुकान को मैसेज कीजिए।' : 'कीमत, स्टॉक या डिलीवरी के बारे में पूछिए, मैं तुरंत मदद करूँगा।'}`,
     thanks: 'आपका स्वागत है! और कुछ जानना है?',
     unknown:
       'माफ़ कीजिए, यह जानकारी मेरे पास अभी नहीं है। अपना नाम और नंबर छोड़िए, या नीचे दबाकर WhatsApp पर सीधे दुकान से पूछिए।',
@@ -326,6 +390,8 @@ const STRINGS: Record<Lang, Strings> = {
   },
   bn: {
     greeting: (shop) => `আসসালামু আলাইকুম! ${shop}-এ স্বাগতম। দাম, স্টক, সাইজ, ডেলিভারি বা পেমেন্ট নিয়ে জিজ্ঞেস করুন — আমি সাথে সাথে উত্তর দিচ্ছি।`,
+    identity: (shop, wa) =>
+      `হ্যাঁ, আমি Chatly — ${shop}-এর একটি অটোমেটেড সহকারী, মানুষ নই। দোকানের নিজের দাম, স্টক আর ডেলিভারির তথ্য থেকে আমি সাথে সাথে উত্তর দিই। ${wa ? 'মানুষের সঙ্গে কথা বলতে চাইলে নিচে চাপ দিয়ে WhatsApp-এ দোকানে মেসেজ করুন।' : 'দাম, স্টক বা ডেলিভারি নিয়ে জিজ্ঞেস করুন, আমি এখনই সাহায্য করছি।'}`,
     thanks: 'আপনাকেও ধন্যবাদ! আর কিছু জানতে চাইলে জিজ্ঞেস করুন।',
     unknown:
       'দুঃখিত, এই তথ্যটা আমার কাছে এখনো নেই। আপনার নাম আর নম্বর দিন, অথবা নিচে চাপ দিয়ে WhatsApp-এ সরাসরি দোকানে জিজ্ঞেস করুন — ওনারা নিজে উত্তর দেবেন।',
@@ -351,6 +417,8 @@ const STRINGS: Record<Lang, Strings> = {
   },
   banglish: {
     greeting: (shop) => `Hello! ${shop} e welcome. Dam, stock, size, delivery ba payment niye jiggesh korun — ami ekhoni answer dicchi.`,
+    identity: (shop, wa) =>
+      `Ha, ami Chatly — ${shop} er ekta automated assistant, manush noi. Dokaner nijer dam, stock ar delivery information theke ami ekhoni answer dii. ${wa ? 'Manusher sathe kotha bolte chaile niche chap diye WhatsApp e dokane message korun.' : 'Dam, stock ba delivery niye jiggesh korun, ami ekhoni help korchi.'}`,
     thanks: 'Apnakeo dhonnobad! Aro kichu jante chaile jiggesh korun.',
     unknown:
       'Sorry, ei information ta amar kache ekhono nai. Apnar naam ar number din, othoba niche chap diye WhatsApp e sorasori dokane jiggesh korun — onara nije answer diben.',
@@ -469,6 +537,12 @@ export function answerQuestion(question: string, config: ChatlyConfig): ShopAnsw
       return { ...base, text: s.greeting(config.shopName) };
     case 'thanks':
       return { ...base, text: s.thanks };
+    case 'identity':
+      return {
+        ...base,
+        text: s.identity(config.shopName, Boolean(config.whatsapp)),
+        ...(config.whatsapp ? lead("Hi, I'd like to talk to a person.") : {}),
+      };
 
     case 'products': {
       if (config.products.length === 0) return { ...base, text: noInfoText(config, s, lang), ...lead(question) };

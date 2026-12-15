@@ -77,6 +77,7 @@ export type AnswerIntent =
   | 'products'
   | 'product'
   | 'thanks'
+  | 'identity'
   | 'unknown';
 
 export interface ShopAnswer {

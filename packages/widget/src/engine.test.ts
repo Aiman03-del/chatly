@@ -236,3 +236,56 @@ describe('worldwide locales', () => {
     expect(a.text).not.toMatch(/\$\d/);
   });
 });
+
+describe('identity questions', () => {
+  it('answers "are you AI?" honestly in English', () => {
+    const a = answerQuestion('Are you AI?', config);
+    expect(a.intent).toBe('identity');
+    expect(a.text).toContain('automated assistant');
+    expect(a.text).toContain('not a human');
+    expect(a.text).toContain('WhatsApp');
+    expect(a.offerLead).toBe(true);
+  });
+  it('answers "who are you" and "what can you do"', () => {
+    expect(answerQuestion('Who are you?', config).intent).toBe('identity');
+    expect(answerQuestion('What can you do?', config).intent).toBe('identity');
+    expect(answerQuestion('Are you a real person?', config).intent).toBe('identity');
+  });
+  it('does not mention WhatsApp when the store has none', () => {
+    const noWa: ChatlyConfig = { ...config, whatsapp: undefined };
+    const a = answerQuestion('Are you a bot?', noWa);
+    expect(a.intent).toBe('identity');
+    expect(a.text).not.toContain('WhatsApp');
+    expect(a.offerLead).toBe(false);
+  });
+  it('answers in Bangla script', () => {
+    const a = answerQuestion('তুমি কি AI?', config);
+    expect(a.intent).toBe('identity');
+    expect(a.language).toBe('bn');
+    expect(a.text).toContain('মানুষ নই');
+    expect(answerQuestion('আপনি কি মানুষ?', config).intent).toBe('identity');
+  });
+  it('answers in Banglish', () => {
+    const a = answerQuestion('tumi ki ai?', config);
+    expect(a.intent).toBe('identity');
+    expect(a.language).toBe('banglish');
+    expect(a.text).toContain('manush noi');
+    expect(answerQuestion('apni ki manush?', config).intent).toBe('identity');
+  });
+  it('answers in Spanish, Portuguese and Hindi', () => {
+    expect(answerQuestion('¿Eres un robot?', config).language).toBe('es');
+    expect(answerQuestion('¿Eres un robot?', config).intent).toBe('identity');
+    expect(answerQuestion('Quem é você?', config).intent).toBe('identity');
+    expect(answerQuestion('तुम कौन हो?', config).intent).toBe('identity');
+    expect(answerQuestion('tum kaun ho?', config).intent).toBe('identity');
+  });
+  it('shop questions still win over identity words', () => {
+    const a = answerQuestion('Are you AI? What is the price of Argentina Home Jersey?', config);
+    expect(a.intent).toBe('price');
+    expect(a.text).toContain('৳1,250');
+  });
+  it('"how are you" gets the greeting, not the fallback', () => {
+    expect(answerQuestion('How are you?', config).intent).toBe('greeting');
+    expect(answerQuestion('kemon acho?', config).intent).toBe('greeting');
+  });
+});
