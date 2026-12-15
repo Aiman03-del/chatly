@@ -29,6 +29,7 @@ export type {
   DeliveryInfo,
   ShopAnswer,
   AnswerIntent,
+  ChatContext,
   ChatlyLanguage,
   ChatlyLocale,
   DetectedLanguage,

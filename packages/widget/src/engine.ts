@@ -2,6 +2,7 @@ import type {
   AnswerIntent,
   ChatlyConfig,
   DetectedLanguage,
+  ChatContext,
   ShopAnswer,
   ShopProduct,
 } from './types';
@@ -37,18 +38,18 @@ const BANGLISH_WORDS = new Set([
   'dam', 'daam', 'koto', 'ache', 'ase', 'korbo', 'korben', 'chai', 'lagbe',
   'kinbo', 'kinte', 'pawa', 'jabe', 'pathano', 'dokane', 'kothay', 'kokhon',
   'bhai', 'apu', 'janaben', 'bolen', 'dekhte', 'nite', 'hobe', 'naki',
-  'saiz', 'dhonnobad', 'tumi', 'apni', 'manush', 'tomar', 'apnar', 'korte', 'paro', 'paren', 'kemon', 'acho', 'achen',
+  'saiz', 'dhonnobad', 'konta', 'moddhe', 'modde', 'niche', 'ferot', 'chhar', 'sosta', 'bhalo', 'sobcheye', 'etar', 'eta', 'tumi', 'apni', 'manush', 'tomar', 'apnar', 'korte', 'paro', 'paren', 'kemon', 'acho', 'achen',
 ]);
 const SPANISH_WORDS = new Set([
   'precio', 'cuanto', 'cuánto', 'cuesta', 'tienen', 'envio', 'envío',
-  'gracias', 'hola', 'comprar', 'pedido', 'disponible', 'talla', 'eres', 'quien', 'quién', 'llamas',
+  'gracias', 'hola', 'comprar', 'pedido', 'disponible', 'talla', 'oferta', 'descuento', 'devolución', 'devolucion', 'recomienda', 'mejor', 'debajo', 'eres', 'quien', 'quién', 'llamas',
 ]);
 const PORTUGUESE_WORDS = new Set([
   'preco', 'preço', 'quanto', 'custa', 'entrega', 'frete', 'obrigado',
-  'obrigada', 'ola', 'olá', 'comprar', 'pedido', 'estoque', 'tamanho', 'voce', 'você', 'quem', 'nome', 'robô',
+  'obrigada', 'ola', 'olá', 'comprar', 'pedido', 'estoque', 'tamanho', 'oferta', 'desconto', 'devolução', 'devolucao', 'recomenda', 'melhor', 'abaixo', 'voce', 'você', 'quem', 'nome', 'robô',
 ]);
 const HINGLISH_WORDS = new Set([
-  'kitna', 'kitne', 'chahiye', 'milega', 'bhejo', 'dukan', 'kab', 'hai', 'tum', 'aap', 'kaun', 'insaan', 'kaise',
+  'kitna', 'kitne', 'chahiye', 'milega', 'bhejo', 'dukan', 'kab', 'hai', 'sasta', 'offer', 'wapas', 'sabse', 'accha', 'andar', 'tum', 'aap', 'kaun', 'insaan', 'kaise',
 ]);
 
 export function detectLanguage(text: string): DetectedLanguage {
@@ -68,7 +69,7 @@ export function detectLanguage(text: string): DetectedLanguage {
   return 'en';
 }
 
-const INTENT_KEYWORDS: Record<Exclude<AnswerIntent, 'product' | 'unknown' | 'identity'>, string[]> = {
+const INTENT_KEYWORDS: Record<Exclude<AnswerIntent, 'product' | 'unknown' | 'identity' | 'recommend' | 'budget' | 'compare' | 'policy' | 'best'>, string[]> = {
   greeting: [
     'hi', 'hello', 'hey', 'hola', 'ola', 'olá', 'namaste', 'salam', 'assalamu',
     'হাই', 'হ্যালো', 'সালাম', 'আসসালামু', 'नमस्ते',
@@ -77,41 +78,41 @@ const INTENT_KEYWORDS: Record<Exclude<AnswerIntent, 'product' | 'unknown' | 'ide
     'कैसे हो', 'कैसे हैं', 'kaise ho',
   ],
   price: [
-    'price', 'cost', 'how much', 'precio', 'cuanto', 'cuánto', 'cuesta',
-    'preco', 'preço', 'quanto', 'custa', 'kitna', 'kitne', 'dam', 'daam', 'koto',
-    'দাম', 'কত', 'মূল্য', 'कीमत', 'कितना', 'दाम',
+    'price', 'cost', 'how much', 'rate', 'mrp', 'precio', 'cuanto', 'cuánto', 'cuesta', 'vale',
+    'preco', 'preço', 'quanto', 'custa', 'valor', 'kitna', 'kitne', 'dam', 'daam', 'koto', 'koto taka',
+    'দাম', 'কত', 'মূল্য', 'রেট', 'कीमत', 'कितना', 'दाम', 'रेट',
   ],
   stock: [
-    'stock', 'available', 'in stock', 'disponible', 'estoque', 'disponível',
-    'ache', 'ase', 'pawa', 'milega', 'আছে', 'স্টক', 'उपलब्ध', 'है',
+    'stock', 'available', 'in stock', 'availability', 'left', 'disponible', 'hay', 'estoque', 'disponível', 'tem',
+    'ache', 'ase', 'pawa', 'paoa', 'milega', 'milbe', 'আছে', 'স্টক', 'পাওয়া', 'उपलब्ध', 'है', 'मिलेगा',
   ],
-  size: ['size', 'sizes', 'talla', 'tamanho', 'saiz', 'সাইজ', 'आकार', 'साइज़'],
+  size: ['size', 'sizes', 'sizing', 'fit', 'talla', 'tallas', 'tamanho', 'tamanhos', 'saiz', 'সাইজ', 'মাপ', 'आकार', 'साइज़', 'नाप'],
   delivery: [
-    'delivery', 'shipping', 'courier', 'envio', 'envío', 'entrega', 'frete',
-    'pathano', 'charge', 'ডেলিভারি', 'কুরিয়ার', 'डिलीवरी', 'भेजना',
+    'delivery', 'shipping', 'ship', 'courier', 'envio', 'envío', 'entrega', 'frete', 'entregar',
+    'pathano', 'pathate', 'charge', 'home delivery', 'ডেলিভারি', 'কুরিয়ার', 'পাঠানো', 'डिलीवरी', 'भेजना', 'डाक',
   ],
   payment: [
-    'payment', 'pay', 'card', 'cash', 'cod', 'upi', 'pix', 'bkash', 'nagad',
-    'pago', 'tarjeta', 'pagamento', 'cartão', 'cartao', 'পেমেন্ট', 'বিকাশ',
-    'नगद', 'भुगतान', 'पेमेंट',
+    'payment', 'pay', 'card', 'cash', 'cod', 'upi', 'pix', 'bkash', 'nagad', 'rocket',
+    'pago', 'pagar', 'tarjeta', 'efectivo', 'pagamento', 'cartão', 'cartao', 'dinheiro', 'পেমেন্ট', 'বিকাশ', 'নগদ', 'টাকা দেওয়া',
+    'नगद', 'भुगतान', 'पेमेंट', 'पैसे',
   ],
   order: [
-    'order', 'buy', 'comprar', 'pedido', 'pedir', 'kinbo', 'kinte', 'lagbe',
-    'chahiye', 'অর্ডার', 'কিনবো', 'लागবে', 'ऑर्डर', 'खरीदना', 'चाहिए',
+    'order', 'buy', 'purchase', 'checkout', 'comprar', 'pedido', 'pedir', 'kinbo', 'kinte', 'lagbe', 'nibo', 'nite chai',
+    'chahiye', 'lena hai', 'অর্ডার', 'কিনবো', 'কিনতে', 'নিবো', 'लागবে', 'ऑर्डर', 'खरीदना', 'चाहिए', 'लेना',
   ],
   location: [
-    'address', 'location', 'where', 'direccion', 'dirección', 'endereco',
-    'endereço', 'dokan', 'kothay', 'dukan', 'ঠিকানা', 'কোথায়', 'पता', 'कहाँ',
+    'address', 'location', 'where', 'shop', 'store', 'direccion', 'dirección', 'donde', 'endereco',
+    'endereço', 'onde', 'dokan', 'kothay', 'dukan', 'ঠিকানা', 'কোথায়', 'দোকান', 'पता', 'कहाँ', 'दुकान',
   ],
   hours: [
-    'open', 'close', 'hours', 'horario', 'horário', 'kokhon', 'kab', 'খোলা',
-    'বন্ধ', 'कब', 'खुला',
+    'open', 'close', 'hours', 'timing', 'horario', 'horário', 'abierto', 'aberto', 'kokhon', 'kab', 'খোলা',
+    'বন্ধ', 'কখন', 'कब', 'खुला', 'बंद',
   ],
   products: [
-    'products', 'collection', 'catalog', 'list', 'productos', 'produtos',
-    'কালেকশন', 'उत्पाद',
+    'products', 'collection', 'catalog', 'catalogue', 'list', 'items', 'productos', 'produtos', 'catálogo', 'catalogo',
+    'কালেকশন', 'পণ্য', 'उत्पाद', 'सामान',
   ],
-  thanks: ['thanks', 'thank', 'gracias', 'obrigado', 'obrigada', 'dhonnobad', 'ধন্যবাদ', 'धन्यवाद', 'शुक्रिया'],
+  thanks: ['thanks', 'thank', 'thankyou', 'gracias', 'obrigado', 'obrigada', 'dhonnobad', 'ধন্যবাদ', 'धन्यवाद', 'शुक्रिया', 'shukriya'],
 };
 
 
@@ -163,13 +164,108 @@ function isIdentityQuestion(normalized: string): boolean {
   return IDENTITY_PHRASES.some((p) => padded.includes(` ${p} `) || normalized === p);
 }
 
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
 function hasKeyword(words: string[], normalized: string, keywords: string[]): boolean {
-  return keywords.some((k) => (k.includes(' ') ? normalized.includes(k) : words.includes(k)));
+  return keywords.some((k) => {
+    if (k.includes(' ')) return normalized.includes(k);
+    if (words.includes(k)) return true;
+    // Tolerate one typo in longer keywords: "delivry", "paymnt", "stok".
+    return k.length >= 5 && words.some((w) => w.length >= 4 && w[0] === k[0] && editDistance(w, k) <= 1);
+  });
+}
+
+const POLICY_KEYWORDS = {
+  offer: [
+    'offer', 'offers', 'discount', 'promo', 'coupon', 'sale', 'deal', 'oferta',
+    'descuento', 'promoción', 'promocion', 'cupón', 'cupon', 'desconto',
+    'promoção', 'promocao', 'cupom', 'chhar', 'ছাড়', 'অফার', 'ডিসকাউন্ট',
+    'ऑफर', 'छूट', 'डिस्काउंट',
+  ],
+  returns: [
+    'return', 'refund', 'exchange', 'replace', 'replacement', 'devolución',
+    'devolucion', 'reembolso', 'cambio', 'devolução', 'devolucao', 'troca',
+    'ferot', 'ফেরত', 'রিটার্ন', 'বদলি', 'wapas', 'वापसी', 'रिफंड', 'बदली',
+  ],
+  warranty: [
+    'warranty', 'guarantee', 'garantía', 'garantia', 'ওয়ারেন্টি', 'গ্যারান্টি',
+    'वारंटी', 'गारंटी',
+  ],
+};
+
+const BEST_PHRASES = [
+  'best seller', 'bestseller', 'most popular', 'top rated', 'best one',
+  'best product', 'which is best', 'sobcheye bhalo', 'shobcheye bhalo',
+  'সবচেয়ে ভালো', 'সবচেয়ে ভালো', 'জনপ্রিয়', 'mas vendido', 'más vendido',
+  'mejor producto', 'mais vendido', 'melhor produto', 'sabse accha',
+  'sabse achha', 'सबसे अच्छा', 'सबसे लोकप्रिय',
+];
+
+const COMPARE_WORDS = [
+  'compare', 'comparison', 'versus', 'vs', 'which is better', 'better one',
+  'difference between', 'comparar', 'comparación', 'comparacao', 'comparação',
+  'qual é melhor', 'qual e melhor', 'cuál es mejor', 'cual es mejor',
+  'konta bhalo hobe', 'কোনটা ভালো হবে', 'তুলনা', 'kaun sa accha',
+  'कौन सा अच्छा', 'फर्क',
+];
+
+const RECOMMEND_PHRASES = [
+  'recommend', 'suggest', 'suggestion', 'which one should', 'what should i',
+  'konta nibo', 'konta kinbo', 'jonno konta', 'জন্য কোনটা', 'কোনটা নিবো',
+  'কোনটা কিনবো', 'পরামর্শ', 'সাজেশন', 'recomienda', 'sugiere',
+  'recomenda', 'sugere', 'ke liye kaun', 'ke liye kya',
+  'के लिए कौन', 'के लिए क्या', 'सलाह',
+];
+
+const BUDGET_CUES = [
+  'under', 'below', 'within', 'less than', 'up to', 'max', 'budget',
+  'moddhe', 'modde', 'niche', 'মধ্যে', 'ভিতরে', 'নিচে', 'menos de',
+  'debajo de', 'abaixo de', 'até', 'ate', 'kam me', 'andar', 'के अंदर',
+  'से कम', 'तक',
+];
+
+/** Parse "under $20" / "20 dollar er moddhe" / "500 takar moddhe". */
+export function parseBudget(question: string): number | null {
+  const normalized = normalize(question);
+  const words = normalized.split(' ');
+  const hasCue = BUDGET_CUES.some((c) =>
+    c.includes(' ') ? normalized.includes(c) : words.includes(c),
+  );
+  if (!hasCue) return null;
+  const numbers = normalized.match(/\d+(?:\.\d+)?/g);
+  if (!numbers) return null;
+  const value = Math.max(...numbers.map(Number));
+  return value > 0 ? value : null;
+}
+
+function policyKind(words: string[], normalized: string): keyof typeof POLICY_KEYWORDS | null {
+  for (const kind of ['returns', 'warranty', 'offer'] as const) {
+    if (hasKeyword(words, normalized, POLICY_KEYWORDS[kind])) return kind;
+  }
+  return null;
 }
 
 export function detectIntent(text: string): AnswerIntent {
   const words = tokens(text);
   const normalized = normalize(text);
+  if (parseBudget(text) !== null) return 'budget';
+  if (BEST_PHRASES.some((p) => normalized.includes(p))) return 'best';
+  if (hasKeyword(words, normalized, COMPARE_WORDS)) return 'compare';
+  if (policyKind(words, normalized)) return 'policy';
+  if (RECOMMEND_PHRASES.some((p) => normalized.includes(p))) return 'recommend';
   // A specific question wins over the generic list question:
   // "size ki ki ache?" is about sizes, not the catalogue.
   const specific: AnswerIntent[] = ['order', 'delivery', 'payment', 'size', 'price'];
@@ -200,20 +296,6 @@ export function detectIntent(text: string): AnswerIntent {
   return 'unknown';
 }
 
-function editDistance(a: string, b: string): number {
-  if (Math.abs(a.length - b.length) > 2) return 99;
-  const dp: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = dp[0];
-    dp[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const tmp = dp[j];
-      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = tmp;
-    }
-  }
-  return dp[b.length];
-}
 
 const GENERIC_WORDS = new Set([
   'the', 'a', 'an', 'of', 'for', 'er', 'ta', 'ti', 'ki', 'ache', 'ase',
@@ -277,6 +359,13 @@ interface Strings {
   orderSteps: (productPart: string) => string;
   address: (address: string) => string;
   hours: (hours: string) => string;
+  recommendHead: string;
+  budgetHead: (amount: string) => string;
+  budgetNone: (amount: string, cheapest: string) => string;
+  compareHead: string;
+  cheaper: (name: string) => string;
+  bestHead: string;
+  bestNoData: string;
 }
 
 const STRINGS: Record<Lang, Strings> = {
@@ -306,6 +395,13 @@ const STRINGS: Record<Lang, Strings> = {
       `Ordering is easy: ${part ? `to order ${part}, ` : ''}send your name, address and phone number on WhatsApp and the store will confirm your order.`,
     address: (a) => `You can find us at: ${a}`,
     hours: (h) => `We are open: ${h}`,
+    recommendHead: 'Based on what you described, I would look at these:',
+    budgetHead: (amount) => `Within ${amount}, we have:`,
+    budgetNone: (amount, cheapest) => `Nothing is within ${amount} right now. Our lowest-priced item is ${cheapest}.`,
+    compareHead: 'Here they are side by side:',
+    cheaper: (name) => `${name} costs less.`,
+    bestHead: 'Our best-rated picks:',
+    bestNoData: 'I do not have sales or rating data for this store, so I will not guess a bestseller. In stock right now:',
   },
   es: {
     greeting: (shop) => `¡Hola! Bienvenido a ${shop}. Pregúntame por precios, stock, tallas, envío o pago — respondo al instante.`,
@@ -333,6 +429,13 @@ const STRINGS: Record<Lang, Strings> = {
       `Pedir es fácil: ${part ? `para pedir ${part}, ` : ''}envía tu nombre, dirección y teléfono por WhatsApp y la tienda confirmará tu pedido.`,
     address: (a) => `Estamos en: ${a}`,
     hours: (h) => `Abrimos: ${h}`,
+    recommendHead: 'Según lo que describes, miraría estos:',
+    budgetHead: (amount) => `Por ${amount} o menos, tenemos:`,
+    budgetNone: (amount, cheapest) => `Ahora mismo no hay nada por ${amount} o menos. Lo más económico es ${cheapest}.`,
+    compareHead: 'Aquí están, lado a lado:',
+    cheaper: (name) => `${name} cuesta menos.`,
+    bestHead: 'Nuestros mejor valorados:',
+    bestNoData: 'No tengo datos de ventas ni valoraciones de esta tienda, así que no voy a inventar un más vendido. En stock ahora:',
   },
   pt: {
     greeting: (shop) => `Olá! Bem-vindo à ${shop}. Pergunte sobre preços, estoque, tamanhos, entrega ou pagamento — respondo na hora.`,
@@ -360,6 +463,13 @@ const STRINGS: Record<Lang, Strings> = {
       `Pedir é fácil: ${part ? `para pedir ${part}, ` : ''}envie seu nome, endereço e telefone no WhatsApp e a loja confirma seu pedido.`,
     address: (a) => `Estamos em: ${a}`,
     hours: (h) => `Abrimos: ${h}`,
+    recommendHead: 'Pelo que você descreveu, eu olharia estes:',
+    budgetHead: (amount) => `Por ${amount} ou menos, temos:`,
+    budgetNone: (amount, cheapest) => `Agora não há nada por ${amount} ou menos. O mais barato é ${cheapest}.`,
+    compareHead: 'Aqui estão, lado a lado:',
+    cheaper: (name) => `${name} custa menos.`,
+    bestHead: 'Nossos mais bem avaliados:',
+    bestNoData: 'Não tenho dados de vendas ou avaliações desta loja, então não vou inventar um mais vendido. Em estoque agora:',
   },
   hi: {
     greeting: (shop) => `नमस्ते! ${shop} में आपका स्वागत है। कीमत, स्टॉक, साइज़, डिलीवरी या पेमेंट के बारे में पूछिए — मैं तुरंत जवाब देता हूँ।`,
@@ -387,6 +497,13 @@ const STRINGS: Record<Lang, Strings> = {
       `ऑर्डर करना आसान है: ${part ? `${part} के लिए ` : ''}अपना नाम, पता और फ़ोन नंबर WhatsApp पर भेजिए, दुकान ऑर्डर पक्का कर देगी।`,
     address: (a) => `हमारा पता: ${a}`,
     hours: (h) => `हम खुले रहते हैं: ${h}`,
+    recommendHead: 'आपने जो बताया, उसके हिसाब से ये देखिए:',
+    budgetHead: (amount) => `${amount} के अंदर हमारे पास है:`,
+    budgetNone: (amount, cheapest) => `अभी ${amount} के अंदर कुछ नहीं है। सबसे सस्ता है ${cheapest}।`,
+    compareHead: 'दोनों साथ-साथ ये रहे:',
+    cheaper: (name) => `${name} सस्ता है।`,
+    bestHead: 'हमारे सबसे अच्छे रेटिंग वाले:',
+    bestNoData: 'मेरे पास इस दुकान की बिक्री या रेटिंग की जानकारी नहीं है, इसलिए अंदाज़ा नहीं लगाऊँगा। अभी स्टॉक में है:',
   },
   bn: {
     greeting: (shop) => `আসসালামু আলাইকুম! ${shop}-এ স্বাগতম। দাম, স্টক, সাইজ, ডেলিভারি বা পেমেন্ট নিয়ে জিজ্ঞেস করুন — আমি সাথে সাথে উত্তর দিচ্ছি।`,
@@ -414,6 +531,13 @@ const STRINGS: Record<Lang, Strings> = {
       `অর্ডার করা সহজ: ${part ? part + ' নিতে ' : ''}আপনার নাম, ঠিকানা আর ফোন নম্বর WhatsApp-এ পাঠালেই হবে। দোকান থেকে নিশ্চিত করে জানানো হবে।`,
     address: (a) => `আমাদের ঠিকানা: ${a}`,
     hours: (h) => `আমরা খোলা থাকি: ${h}`,
+    recommendHead: 'আপনি যা বললেন, সেই অনুযায়ী এগুলো দেখুন:',
+    budgetHead: (amount) => `${amount}-এর মধ্যে আমাদের কাছে আছে:`,
+    budgetNone: (amount, cheapest) => `এখন ${amount}-এর মধ্যে কিছু নেই। সবচেয়ে কম দামেরটা হলো ${cheapest}।`,
+    compareHead: 'দুটো পাশাপাশি দিলাম:',
+    cheaper: (name) => `${name}-এর দাম কম।`,
+    bestHead: 'আমাদের সবচেয়ে ভালো রেটিং পাওয়া পণ্য:',
+    bestNoData: 'এই দোকানের বিক্রি বা রেটিংয়ের তথ্য আমার কাছে নেই, তাই অনুমান করে বলছি না। এখন স্টকে আছে:',
   },
   banglish: {
     greeting: (shop) => `Hello! ${shop} e welcome. Dam, stock, size, delivery ba payment niye jiggesh korun — ami ekhoni answer dicchi.`,
@@ -441,6 +565,13 @@ const STRINGS: Record<Lang, Strings> = {
       `Order kora shohoj: ${part ? part + ' nite ' : ''}apnar naam, thikana ar phone number WhatsApp e pathalei hobe. Dokan theke confirm kore janano hobe.`,
     address: (a) => `Amader thikana: ${a}`,
     hours: (h) => `Amra khola thaki: ${h}`,
+    recommendHead: 'Apni ja bollen, sei onujayi egulo dekhun:',
+    budgetHead: (amount) => `${amount} er moddhe amader kache ache:`,
+    budgetNone: (amount, cheapest) => `Ekhon ${amount} er moddhe kichu nai. Sobcheye kom damer ta holo ${cheapest}.`,
+    compareHead: 'Duto pashapashi dilam:',
+    cheaper: (name) => `${name} er dam kom.`,
+    bestHead: 'Amader sobcheye bhalo rating pawa product:',
+    bestNoData: 'Ei dokaner bikri ba rating er information amar kache nai, tai onuman kore bolchi na. Ekhon stock e ache:',
   },
 };
 
@@ -511,13 +642,136 @@ function orderText(config: ChatlyConfig, s: Strings, lang: Lang, part: string): 
   return (part ? `${part}. ` : '') + ORDER_PLAIN[lang] + contactSuffix(config, lang);
 }
 
-export function answerQuestion(question: string, config: ChatlyConfig): ShopAnswer {
+const PRONOUNS = [
+  'it', 'this', 'that', 'eta', 'etar', 'eita', 'eitar', 'seta', 'setar',
+  'এটা', 'এটার', 'সেটা', 'সেটার', 'ওটা', 'ওটার', 'esto', 'eso', 'este',
+  'isso', 'esse', 'ye', 'yeh', 'iska', 'iski', 'यह', 'इसका', 'इसकी',
+];
+
+/** Score products against a stated need ("for dry skin") via tags/description. */
+function recommendMatches(question: string, products: ShopProduct[]): ShopProduct[] {
+  const stop = new Set([
+    ...GENERIC_WORDS, 'for', 'the', 'with', 'and', 'jonno', 'konta', 'nibo',
+    'kinbo', 'bhalo', 'hobe', 'recommend', 'suggest', 'which', 'what',
+    'should', 'para', 'piel', 'pele', 'liye', 'kaun', 'জন্য', 'কোনটা',
+    'ভালো', 'কিনবো', 'নিবো', 'के', 'लिए', 'कौन', 'dry', 'oily',
+  ]);
+  // Keep need adjectives (dry/oily) — they are the signal, not stop words.
+  stop.delete('dry');
+  stop.delete('oily');
+  const words = tokens(question).filter((w) => w.length > 2 && !stop.has(w));
+  if (words.length === 0) return [];
+  const scored = products.map((product) => {
+    const hay = new Set([
+      ...tokens(product.name),
+      ...(product.tags ?? []).flatMap((t) => tokens(t)),
+      ...tokens(product.description ?? ''),
+    ]);
+    let score = 0;
+    for (const w of words) {
+      if (hay.has(w)) score += 2;
+      else if (w.length >= 5 && [...hay].some((h) => editDistance(w, h) <= 1)) score += 1;
+    }
+    if (score > 0 && isInStock(product) === true) score += 0.5;
+    return { product, score };
+  });
+  return scored
+    .filter((x) => x.score >= 2)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.product);
+}
+
+function productLine(p: ShopProduct, config: ChatlyConfig, lang: Lang): string {
+  const currency = config.currency ?? '$';
+  const bits = [`${p.name} — ${formatPrice(p.price, currency)}`];
+  const stock = isInStock(p);
+  if (stock !== null) bits.push(stockLine(p, lang));
+  const size = sizeLine(p, lang);
+  if (size) bits.push(size);
+  if (p.rating !== undefined) {
+    bits.push(`★ ${p.rating}${p.reviewCount ? ` (${p.reviewCount})` : ''}`);
+  }
+  if (p.description) bits.push(firstSentence(p.description));
+  return bits.join(' ');
+}
+
+const COMPOUND_INTENTS: AnswerIntent[] = [
+  'price', 'stock', 'size', 'delivery', 'payment', 'location', 'hours',
+];
+
+/**
+ * Answer one customer question from the store's own data.
+ * Pass the previous answer's `context` back in for conversation memory:
+ * "how much is it?" then resolves to the last discussed product.
+ */
+export function answerQuestion(
+  question: string,
+  config: ChatlyConfig,
+  context: ChatContext = {},
+): ShopAnswer {
+  const intent = detectIntent(question);
+  // Two questions in one message: "price and delivery?" answers both.
+  if (COMPOUND_INTENTS.includes(intent)) {
+    const words = tokens(question);
+    const normalized = normalize(question);
+    let present = COMPOUND_INTENTS.filter((i) =>
+      hasKeyword(words, normalized, INTENT_KEYWORDS[i as keyof typeof INTENT_KEYWORDS]),
+    );
+    // "delivery charge koto?" is one question: generic how-much words
+    // (koto / quanto / কত) do not add a second price question.
+    const genericPriceOnly = !/(price|cost|rate|mrp|dam|daam|দাম|मूल्य|कीमत|precio|preço|preco|valor)/.test(
+      normalized,
+    );
+    if (present.length >= 2 && genericPriceOnly) {
+      present = present.filter((i) => i !== 'price');
+    }
+    if (present.length >= 2) {
+      const answers = present
+        .slice(0, 3)
+        .map((i) => answerSingle(question, config, context, i));
+      const products: ShopProduct[] = [];
+      for (const a of answers) {
+        for (const p of a.products) {
+          if (!products.some((x) => x.name === p.name)) products.push(p);
+        }
+      }
+      const leadAnswer = answers.find((a) => a.offerLead);
+      return {
+        ...answers[0],
+        text: answers.map((a) => a.text).join('\n'),
+        products: products.slice(0, 4),
+        offerLead: Boolean(leadAnswer),
+        whatsappMessage: leadAnswer?.whatsappMessage,
+        context: answers[answers.length - 1].context,
+      };
+    }
+  }
+  return answerSingle(question, config, context);
+}
+
+function answerSingle(
+  question: string,
+  config: ChatlyConfig,
+  context: ChatContext,
+  forcedIntent?: AnswerIntent,
+): ShopAnswer {
   const currency = config.currency ?? '$';
   const lang: Lang =
     config.language && config.language !== 'auto' ? config.language : detectLanguage(question);
   const s = STRINGS[lang];
-  const intent = detectIntent(question);
-  const matched = matchProducts(question, config.products);
+  const intent = forcedIntent ?? detectIntent(question);
+  let matched = matchProducts(question, config.products);
+  // Conversation memory: "how much is it?" / "এটার দাম কত?" with no product
+  // named resolves to the last discussed product.
+  const words = tokens(question);
+  const usesPronoun = words.some((w) => PRONOUNS.includes(w));
+  if (
+    matched.length === 0 &&
+    context.lastProduct &&
+    (usesPronoun || ['price', 'stock', 'size', 'order'].includes(intent))
+  ) {
+    matched = [context.lastProduct];
+  }
   const top = matched[0];
 
   const base = {
@@ -526,6 +780,11 @@ export function answerQuestion(question: string, config: ChatlyConfig): ShopAnsw
     products: [] as ShopProduct[],
     chips: defaultChips(lang),
     offerLead: false,
+    context: {
+      lastProduct: top ?? context.lastProduct,
+      lastProducts: matched.length > 0 ? matched : context.lastProducts,
+      lastIntent: intent,
+    } as ChatContext,
   };
   const lead = (message: string): Partial<ShopAnswer> => ({
     offerLead: Boolean(config.whatsapp),
@@ -606,8 +865,15 @@ export function answerQuestion(question: string, config: ChatlyConfig): ShopAnsw
     }
 
     case 'delivery': {
+      const faqFirst = matchFaq(question, config.faqs ?? []);
+      const asksCharge = /(charge|fee|cost|koto|কত|cuanto|cuánto|quanto|kitna|कितना)/.test(
+        normalize(question),
+      );
+      if (faqFirst && !asksCharge) return { ...base, text: faqFirst.answer };
       const d = config.delivery;
       if (!d || (d.charge === undefined && !d.time && !d.areas)) {
+        const faq = matchFaq(question, config.faqs ?? []);
+        if (faq) return { ...base, text: faq.answer };
         return { ...base, text: noInfoText(config, s, lang), ...lead(question) };
       }
       const parts: string[] = [];
@@ -648,9 +914,155 @@ export function answerQuestion(question: string, config: ChatlyConfig): ShopAnsw
       return { ...base, text: s.hours(config.hours) };
     }
 
+    case 'recommend': {
+      const picks = recommendMatches(question, config.products);
+      const shown = (picks.length > 0 ? picks : matched).slice(0, 3);
+      if (shown.length === 0) {
+        return { ...base, text: noInfoText(config, s, lang), ...lead(question) };
+      }
+      const text =
+        s.recommendHead +
+        '\n' +
+        shown.map((p) => productLine(p, config, lang)).join('\n');
+      return {
+        ...base,
+        text,
+        products: shown,
+        context: { ...base.context, lastProduct: shown[0], lastProducts: shown },
+      };
+    }
+
+    case 'budget': {
+      const budget = parseBudget(question);
+      if (budget === null || config.products.length === 0) {
+        return { ...base, text: noInfoText(config, s, lang), ...lead(question) };
+      }
+      const within = config.products
+        .filter((p) => p.price <= budget)
+        .sort((a, b) => a.price - b.price);
+      if (within.length === 0) {
+        const cheapest = [...config.products].sort((a, b) => a.price - b.price)[0];
+        return {
+          ...base,
+          text: s.budgetNone(
+            formatPrice(budget, currency),
+            `${cheapest.name} (${formatPrice(cheapest.price, currency)})`,
+          ),
+          products: [cheapest],
+        };
+      }
+      const shown = within.slice(0, 4);
+      const text =
+        s.budgetHead(formatPrice(budget, currency)) +
+        '\n' +
+        shown.map((p) => productLine(p, config, lang)).join('\n');
+      return {
+        ...base,
+        text,
+        products: shown,
+        context: { ...base.context, lastProduct: shown[0], lastProducts: shown },
+      };
+    }
+
+    case 'compare': {
+      const pair = matched.slice(0, 2);
+      if (pair.length < 2) {
+        // Only one (or none) named: recommend-style answer if a need is stated,
+        // otherwise ask which two — never invent a comparison.
+        const picks = recommendMatches(question, config.products).slice(0, 3);
+        if (picks.length > 0) {
+          return {
+            ...base,
+            intent: 'recommend',
+            text:
+              s.recommendHead +
+              '\n' +
+              picks.map((p) => productLine(p, config, lang)).join('\n'),
+            products: picks,
+            context: { ...base.context, lastProduct: picks[0], lastProducts: picks },
+          };
+        }
+        return { ...base, text: noInfoText(config, s, lang), products: pair, ...lead(question) };
+      }
+      const [a, b] = pair;
+      const parts = [
+        s.compareHead,
+        productLine(a, config, lang),
+        productLine(b, config, lang),
+      ];
+      if (a.price !== b.price) parts.push(s.cheaper(a.price < b.price ? a.name : b.name));
+      return {
+        ...base,
+        text: parts.join('\n'),
+        products: pair,
+        context: { ...base.context, lastProduct: a, lastProducts: pair },
+      };
+    }
+
+    case 'policy': {
+      const kind = policyKind(tokens(question), normalize(question)) ?? 'offer';
+      const configured =
+        kind === 'offer' ? config.offers : kind === 'returns' ? config.returns : config.warranty;
+      if (configured) return { ...base, text: configured, products: top ? [top] : [] };
+      const faq = matchFaq(question, config.faqs ?? []);
+      if (faq) return { ...base, text: faq.answer, products: top ? [top] : [] };
+      // Never invent a policy the store did not state.
+      return { ...base, text: noInfoText(config, s, lang), products: top ? [top] : [], ...lead(question) };
+    }
+
+    case 'best': {
+      const rated = config.products.filter((p) => p.rating !== undefined);
+      if (rated.length > 0) {
+        const shown = [...rated]
+          .sort(
+            (a, b) =>
+              (b.rating ?? 0) * Math.log10((b.reviewCount ?? 0) + 10) -
+              (a.rating ?? 0) * Math.log10((a.reviewCount ?? 0) + 10),
+          )
+          .slice(0, 3);
+        return {
+          ...base,
+          text:
+            s.bestHead +
+            '\n' +
+            shown.map((p) => productLine(p, config, lang)).join('\n'),
+          products: shown,
+          context: { ...base.context, lastProduct: shown[0], lastProducts: shown },
+        };
+      }
+      const available = config.products.filter((p) => isInStock(p) === true);
+      const shown = (available.length > 0 ? available : config.products).slice(0, 3);
+      if (shown.length === 0) {
+        return { ...base, text: noInfoText(config, s, lang), ...lead(question) };
+      }
+      return {
+        ...base,
+        text:
+          s.bestNoData +
+          '\n' +
+          shown.map((p) => productLine(p, config, lang)).join('\n'),
+        products: shown,
+        context: { ...base.context, lastProduct: shown[0], lastProducts: shown },
+      };
+    }
+
     default: {
       const faq = matchFaq(question, config.faqs ?? []);
       if (faq) return { ...base, intent: 'product', text: faq.answer, products: top ? [top] : [] };
+      const picks = recommendMatches(question, config.products).slice(0, 3);
+      const needCue = /(^| )(for|jonno|para|liye)( |$)|জন্য|के लिए/.test(normalize(question));
+      if (!top && needCue && picks.length > 0) {
+        return {
+          ...base,
+          intent: 'recommend',
+          text:
+            s.recommendHead +
+            '\n' +
+            picks.map((p) => productLine(p, config, lang)).join('\n'),
+          products: picks,
+          context: { ...base.context, lastProduct: picks[0], lastProducts: picks },
+        };
+      }
       if (top) {
         const bits = [s.priceOf(top.name, formatPrice(top.price, currency)), stockLine(top, lang)];
         const size = sizeLine(top, lang);
@@ -663,20 +1075,54 @@ export function answerQuestion(question: string, config: ChatlyConfig): ShopAnsw
   }
 }
 
-/** Match a question against FAQ learned from the store site. */
+/**
+ * Match a question against the store's FAQ. Keyword overlap with light
+ * fuzzy matching, so "ferot deya jabe?" can still find "What is your return
+ * policy?" when the FAQ mentions return/refund words. A single distinctive
+ * long word is enough; short generic words need company.
+ */
+const FAQ_SYNONYMS: Record<string, string[]> = {
+  ferot: ['return', 'refund'],
+  return: ['ferot', 'refund'],
+  refund: ['ferot', 'return'],
+  chhar: ['discount', 'offer'],
+  discount: ['chhar', 'offer'],
+  offer: ['chhar', 'discount'],
+  delivery: ['shipping', 'courier'],
+  shipping: ['delivery', 'courier'],
+  payment: ['pay', 'bkash', 'cash'],
+  warranty: ['guarantee'],
+  guarantee: ['warranty'],
+};
+
 export function matchFaq(
   question: string,
   faqs: Array<{ question: string; answer: string }>,
 ): { question: string; answer: string } | null {
-  const words = new Set(tokens(question).filter((w) => w.length > 2 && !GENERIC_WORDS.has(w)));
-  if (words.size === 0) return null;
+  const rawWords = tokens(question).filter((w) => w.length > 2 && !GENERIC_WORDS.has(w));
+  if (rawWords.length === 0) return null;
+  const words = new Set(rawWords);
+  for (const w of rawWords) for (const syn of FAQ_SYNONYMS[w] ?? []) words.add(syn);
   let best: { faq: (typeof faqs)[number]; score: number } | null = null;
   for (const faq of faqs) {
-    const faqWords = tokens(faq.question).filter((w) => w.length > 2);
+    const faqWords = [...new Set(tokens(faq.question).filter((w) => w.length > 2))];
     if (faqWords.length === 0) continue;
-    const hits = faqWords.filter((w) => words.has(w)).length;
+    let hits = 0;
+    let distinctive = false;
+    for (const fw of faqWords) {
+      if (words.has(fw)) {
+        hits += 1;
+        if (fw.length >= 6) distinctive = true;
+      } else if (
+        fw.length >= 5 &&
+        rawWords.some((w) => w.length >= 5 && editDistance(w, fw) <= 1)
+      ) {
+        hits += 0.5;
+      }
+    }
     const score = hits / faqWords.length;
-    if (hits >= 2 && score >= 0.4 && (!best || score > best.score)) best = { faq, score };
+    const ok = (hits >= 2 && score >= 0.3) || (distinctive && hits >= 1 && score >= 0.2);
+    if (ok && (!best || score > best.score)) best = { faq, score };
   }
   return best?.faq ?? null;
 }

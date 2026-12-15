@@ -179,11 +179,30 @@ export default function App() {
   const [shopName, setShopName] = useState('Northwind Store');
   const [currency, setCurrency] = useState('$');
   const [products, setProducts] = useState<ShopProduct[]>(SAMPLE_PRODUCTS);
+  const [faqText, setFaqText] = useState(
+    'Do you gift wrap? | Yes, gift wrapping is free on every order.\nCan I exchange a size? | Yes — size exchanges are free within 30 days.',
+  );
+
+  // Custom FAQs from the advanced editor: one "Question | Answer" per line.
+  const customFaqs = useMemo(
+    () =>
+      faqText
+        .split('\n')
+        .map((line) => {
+          const sep = line.indexOf('|');
+          if (sep === -1) return null;
+          const question = line.slice(0, sep).trim();
+          const answer = line.slice(sep + 1).trim();
+          return question && answer ? { question, answer } : null;
+        })
+        .filter((f): f is { question: string; answer: string } => f !== null),
+    [faqText],
+  );
 
   const knowledge = scan.kind === 'done' ? scan.knowledge : null;
 
   const config: ChatlyConfig = useMemo(() => {
-    const base = knowledge
+    const base: ChatlyConfig = knowledge
       ? knowledgeToConfig(knowledge, { whatsapp: whatsapp.trim() || undefined, theme, language })
       : {
           shopName: shopName.trim() || 'My Store',
@@ -198,8 +217,14 @@ export default function App() {
           payments: ['Card', 'Cash on Delivery', 'UPI', 'Pix'],
           products,
         };
-    return { ...base, colorScheme: 'dark' as const, accentColor: '#e4572e' };
-  }, [knowledge, whatsapp, theme, language, shopName, currency, products]);
+    return {
+      ...base,
+      // Hand-written FAQs sit alongside any learned from the site.
+      faqs: customFaqs.length > 0 ? [...(base.faqs ?? []), ...customFaqs] : base.faqs,
+      colorScheme: 'dark' as const,
+      accentColor: '#e4572e',
+    };
+  }, [knowledge, whatsapp, theme, language, shopName, currency, products, customFaqs]);
 
   const runScan = async (rawUrl: string) => {
     const url = rawUrl.trim();
@@ -638,6 +663,17 @@ $ npx chatly-widget scan yourstore.com
                         </button>
                       </div>
                     ))}
+                  </div>
+                  <div className="field-row">
+                    <label className="faq-field">
+                      Custom FAQs <span className="optional">(one per line: Question | Answer)</span>
+                      <textarea
+                        rows={4}
+                        value={faqText}
+                        onChange={(e) => setFaqText(e.target.value)}
+                        placeholder={'Do you gift wrap? | Yes, gift wrapping is free.'}
+                      />
+                    </label>
                   </div>
                 </div>
               )}

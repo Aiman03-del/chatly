@@ -25,8 +25,8 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "dependencies": {
-    "chatly-widget": "^0.2.0"
+    "chatly-widget": "^0.3.0"
   }
 }

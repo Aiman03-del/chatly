@@ -48,7 +48,7 @@
   "sideEffects": false,
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "bin": {
     "chatly": "./dist/cli.js"
   }

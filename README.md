@@ -90,6 +90,69 @@ is no AI API to pay for and no server to run. If a question can't be
 answered from the site, Chatly says so honestly and offers your WhatsApp
 (when your site shares one) or the contact route it found.
 
+## Smarter answers (v0.3.0)
+
+Still no AI API and no cost — the built-in engine now also handles:
+
+- **Conversation memory** — "How much is it?" resolves to the last
+  discussed product (also "এটার দাম কত?" and equivalents).
+- **Two questions at once** — "Price and delivery charge?" answers both.
+- **Recommendations** — "What do you recommend for dry skin?" matches
+  product tags and descriptions.
+- **Budget** — "Under $20?" / "20 dollar er moddhe?" lists what fits,
+  and says honestly when nothing does.
+- **Comparison** — "Serum or cream, which is better?" shows both side by
+  side with real prices and stock.
+- **Best / most popular** — ranked by `rating` + `reviewCount` when your
+  products carry them; without rating data it says so instead of guessing.
+- **Guided ordering** — the chat collects name, address and phone, then
+  opens WhatsApp with the order summary (only when your site shares a
+  WhatsApp number; otherwise it shows the summary and your contact route).
+- **Typo tolerance** — "delivry charge?" still gets the delivery answer.
+
+Optional config fields (all repeated verbatim, never invented):
+
+```tsx
+<Chatly
+  config={{
+    shopName: 'Northwind Store',
+    products: [
+      { name: 'Trail Running Shoes', price: 89, stock: 20, rating: 4.8, reviewCount: 320 },
+    ],
+    offers: 'Use code FIRST10 for 10% off your first order.',
+    returns: 'Unused items can be returned within 14 days.',
+    warranty: '1-year warranty on manufacturing defects.',
+    faqs: [
+      { question: 'Do you ship nationwide?', answer: 'Yes, we ship nationwide.' },
+      { question: 'What is your return policy?', answer: 'Returns within 14 days.' },
+    ],
+    onAddToCart: (product) => cart.add(product),
+    onUnanswered: (question) => console.log('Unanswered:', question),
+  }}
+/>
+```
+
+- `offers` / `returns` / `warranty` — your real policy text. Without them,
+  Chatly answers those questions from your FAQ, or honestly says it does
+  not know. It never invents a policy.
+- `faqs` — your own question/answer pairs, matched with keyword overlap,
+  synonyms and light typo tolerance (site-scanned FAQs merge in too).
+- `onAddToCart(product)` — shows an "Add to cart" button on product cards
+  in the chat, wired to your cart.
+- `onUnanswered(question)` — called for every question Chatly could not
+  answer, so you can review them and add FAQ entries. The widget also
+  keeps the latest 100 in `localStorage` under `chatly:unanswered`.
+  No network calls are made.
+
+Programmatic use keeps conversation memory too:
+
+```ts
+let context = {};
+const first = answerQuestion('Tell me about the serum', config, context);
+context = first.context;
+const followUp = answerQuestion('How much is it?', config, context);
+```
+
 ## Honest limits
 
 - Sites that render products with JavaScript only, or hide them behind a

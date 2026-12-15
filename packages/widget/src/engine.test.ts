@@ -289,3 +289,133 @@ describe('identity questions', () => {
     expect(answerQuestion('kemon acho?', config).intent).toBe('greeting');
   });
 });
+
+describe('v0.3.0 improvements', () => {
+  const skin: ChatlyConfig = {
+    shopName: 'Glow Skin Co',
+    currency: '$',
+    whatsapp: '+15551234567',
+    delivery: { charge: 5, freeAbove: 50, time: '2-3 days' },
+    payments: ['Card', 'Cash on Delivery'],
+    offers: 'Use code GLOW10 for 10% off your first order.',
+    returns: 'Unused items can be returned within 14 days for a full refund.',
+    products: [
+      {
+        name: 'HydraGlow Serum', price: 29, stock: 12, sizes: ['30ml', '50ml'],
+        tags: ['serum', 'dry skin', 'hydrating'],
+        description: 'A hydrating serum for dry skin.',
+        rating: 4.8, reviewCount: 320,
+      },
+      {
+        name: 'Rose Radiance Cream', price: 35, stock: 8, sizes: ['50ml'],
+        tags: ['cream', 'dry skin', 'moisturizer'],
+        description: 'A rich cream for dry skin.',
+        rating: 4.6, reviewCount: 140,
+      },
+      {
+        name: 'Gentle Foam Cleanser', price: 19, stock: 20,
+        tags: ['cleanser', 'oily skin'],
+        description: 'A gentle cleanser for oily skin.',
+        rating: 4.9, reviewCount: 40,
+      },
+      { name: 'Rose Water Toner', price: 17, stock: 0, tags: ['toner'] },
+    ],
+    faqs: [
+      { question: 'What is your return policy?', answer: 'Returns are accepted within 14 days.' },
+      { question: 'Do you ship nationwide?', answer: 'Yes, we ship nationwide.' },
+    ],
+  };
+
+  it('1. remembers the last product for follow-ups', () => {
+    const first = answerQuestion('Tell me about HydraGlow Serum', skin);
+    expect(first.context.lastProduct?.name).toBe('HydraGlow Serum');
+    const follow = answerQuestion('How much is it?', skin, first.context);
+    expect(follow.intent).toBe('price');
+    expect(follow.text).toContain('$29');
+    const bn = answerQuestion('এটার দাম কত?', skin, first.context);
+    expect(bn.text).toContain('$29');
+  });
+
+  it('2. tolerates typos and new phrasings', () => {
+    expect(answerQuestion('delivry charge?', skin).intent).toBe('delivery');
+    expect(answerQuestion('paymnt options?', skin).intent).toBe('payment');
+    expect(answerQuestion('serum ta ache naki?', skin).intent).toBe('stock');
+  });
+
+  it('3. answers two questions in one message', () => {
+    const a = answerQuestion('What is the price of HydraGlow Serum and what is the delivery charge?', skin);
+    expect(a.text).toContain('$29');
+    expect(a.text).toContain('$5');
+    const b = answerQuestion('delivery charge koto?', skin);
+    expect(b.intent).toBe('delivery');
+  });
+
+  it('4. recommends by need (dry skin, Banglish too)', () => {
+    const a = answerQuestion('What do you recommend for dry skin?', skin);
+    expect(a.intent).toBe('recommend');
+    expect(a.products.map((p) => p.name)).toContain('HydraGlow Serum');
+    const b = answerQuestion('dry skin er jonno konta bhalo hobe?', skin);
+    expect(b.products.length).toBeGreaterThan(0);
+    expect(b.products[0]?.tags?.join(' ')).toContain('dry');
+  });
+
+  it('5. lists products within a budget, honestly when none fit', () => {
+    const a = answerQuestion('What do you have under $20?', skin);
+    expect(a.intent).toBe('budget');
+    expect(a.text).toContain('Gentle Foam Cleanser');
+    expect(a.text).not.toContain('HydraGlow Serum —');
+    const b = answerQuestion('10 dollar er moddhe ki ache?', skin);
+    expect(b.intent).toBe('budget');
+    expect(b.text).toContain('Rose Water Toner');
+    const c = answerQuestion('under $5 anything?', skin);
+    expect(c.text).toContain('lowest-priced');
+  });
+
+  it('6. compares two named products side by side', () => {
+    const a = answerQuestion('HydraGlow Serum or Rose Radiance Cream, which is better?', skin);
+    expect(a.intent).toBe('compare');
+    expect(a.text).toContain('$29');
+    expect(a.text).toContain('$35');
+    expect(a.text).toContain('costs less');
+    expect(a.products).toHaveLength(2);
+  });
+
+  it('7. answers offer/return from config, never invents policy', () => {
+    const offer = answerQuestion('Any discount offer?', skin);
+    expect(offer.intent).toBe('policy');
+    expect(offer.text).toContain('GLOW10');
+    const ret = answerQuestion('Can I return it for a refund?', skin);
+    expect(ret.text).toContain('14 days');
+    const bare: ChatlyConfig = { shopName: 'Bare', whatsapp: '+1555', products: skin.products };
+    const none = answerQuestion('What is your warranty?', bare);
+    expect(none.intent).toBe('policy');
+    expect(none.text).not.toMatch(/year|month|day/i);
+    expect(none.offerLead).toBe(true);
+  });
+
+  it('8. best/popular uses ratings, honest without rating data', () => {
+    const a = answerQuestion('What is your best seller?', skin);
+    expect(a.intent).toBe('best');
+    expect(a.products[0]?.name).toBe('HydraGlow Serum');
+    const noRatings: ChatlyConfig = {
+      ...skin,
+      products: skin.products.map(({ rating, reviewCount, ...p }) => p),
+    };
+    const b = answerQuestion('সবচেয়ে ভালো কোনটা?', noRatings);
+    expect(b.intent).toBe('best');
+    expect(b.text).toContain('তথ্য আমার কাছে নেই');
+  });
+
+  it('12. FAQ matching is stronger (synonyms + single distinctive word)', () => {
+    const bare: ChatlyConfig = { ...skin, returns: undefined };
+    const a = answerQuestion('ferot deya jabe?', bare);
+    expect(a.text).toContain('Returns are accepted');
+    const b = answerQuestion('nationwide ship koren?', skin);
+    expect(b.text).toContain('ship nationwide');
+  });
+
+  it('identity still works after the new intents', () => {
+    expect(answerQuestion('Are you AI?', skin).intent).toBe('identity');
+    expect(answerQuestion('তুমি কি মানুষ?', skin).intent).toBe('identity');
+  });
+});

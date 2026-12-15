@@ -18,6 +18,10 @@ export interface ShopProduct {
   /** Extra words customers might use, in any language. */
   tags?: string[];
   image?: string;
+  /** Average rating, e.g. 4.8. Used only for "best / most popular" answers. */
+  rating?: number;
+  /** Number of reviews behind `rating`. */
+  reviewCount?: number;
 }
 
 export interface DeliveryInfo {
@@ -53,6 +57,23 @@ export interface ChatlyConfig {
   products: ShopProduct[];
   /** Store FAQ learned from the site (or written by hand). Matched before the unknown fallback. */
   faqs?: Array<{ question: string; answer: string }>;
+  /** Your real offer/discount text. Chatly repeats it verbatim, never invents one. */
+  offers?: string;
+  /** Your real return/refund/exchange policy text, repeated verbatim. */
+  returns?: string;
+  /** Your real warranty/guarantee text, repeated verbatim. */
+  warranty?: string;
+  /**
+   * Called when a customer taps "Add to cart" on a product card in the chat.
+   * The button only appears when this is provided. Wire it to your cart.
+   */
+  onAddToCart?: (product: ShopProduct) => void;
+  /**
+   * Called with every question Chatly could not answer, so the shop owner can
+   * review them and add FAQ entries. The widget also keeps a capped local
+   * list in localStorage (`chatly:unanswered`). No network calls are made.
+   */
+  onUnanswered?: (question: string) => void;
   greeting?: string;
   suggestedQuestions?: string[];
   position?: 'bottom-right' | 'bottom-left';
@@ -78,7 +99,24 @@ export type AnswerIntent =
   | 'product'
   | 'thanks'
   | 'identity'
+  | 'recommend'
+  | 'budget'
+  | 'compare'
+  | 'policy'
+  | 'best'
   | 'unknown';
+
+/**
+ * Conversation memory. Pass the `context` from the previous answer back into
+ * `answerQuestion(question, config, context)` so follow-ups like
+ * "how much is it?" resolve to the last discussed product. The widget does
+ * this for you automatically.
+ */
+export interface ChatContext {
+  lastProduct?: ShopProduct;
+  lastProducts?: ShopProduct[];
+  lastIntent?: AnswerIntent;
+}
 
 export interface ShopAnswer {
   text: string;
@@ -92,4 +130,6 @@ export interface ShopAnswer {
   offerLead: boolean;
   /** Prefilled WhatsApp message for the lead handoff. */
   whatsappMessage?: string;
+  /** Updated conversation memory — pass it into the next answerQuestion call. */
+  context: ChatContext;
 }

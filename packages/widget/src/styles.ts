@@ -102,6 +102,7 @@ export const CHATLY_CSS = `/* Chatly widget styles. Warm, quiet, hand-made feel.
 .ch-send:focus-visible,
 .ch-chip:focus-visible,
 .ch-lead-btn:focus-visible,
+.ch-card-add:focus-visible,
 .ch-card-order:focus-visible {
   outline: 3px solid var(--ch-accent);
   outline-offset: 2px;
@@ -281,6 +282,27 @@ export const CHATLY_CSS = `/* Chatly widget styles. Warm, quiet, hand-made feel.
   border-bottom: 1.5px solid currentColor;
 }
 .ch-card-order:hover { filter: brightness(1.15); }
+.ch-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 9px;
+}
+.ch-card-actions .ch-card-order { margin: 0; }
+.ch-card-add {
+  padding: 6px 13px;
+  border: 1.5px solid var(--ch-accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ch-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ch-card-add:hover { background: var(--ch-shop-bg); }
+.ch-card-add-done { background: var(--ch-accent); color: var(--ch-accent-ink); }
 
 .ch-lead {
   width: 100%;
@@ -317,6 +339,48 @@ export const CHATLY_CSS = `/* Chatly widget styles. Warm, quiet, hand-made feel.
   cursor: pointer;
 }
 .ch-lead-btn:hover { filter: brightness(1.08); }
+
+.ch-order-product {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.ch-order-label {
+  display: block;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ch-muted);
+}
+.ch-order-input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  box-sizing: border-box;
+}
+.ch-order-done {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.ch-order-summary {
+  margin-top: 9px;
+  padding: 10px 12px;
+  background: var(--ch-bg);
+  border: 1px solid var(--ch-border);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ch-order-contact {
+  margin-top: 9px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ch-muted);
+  overflow-wrap: anywhere;
+}
 
 .ch-chips {
   display: flex;

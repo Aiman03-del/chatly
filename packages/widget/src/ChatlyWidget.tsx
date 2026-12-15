@@ -2,7 +2,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { answerQuestion, defaultChips, formatPrice, isInStock, whatsappLink } from './engine';
 import { extractKnowledgeFromDocument } from './extract';
 import { knowledgeToConfig, mergeKnowledge, type ChatlyKnowledge } from './knowledge';
-import type { ShopAnswer, ChatlyConfig, ChatlyLanguage, ChatlyTheme, ShopProduct } from './types';
+import type {
+  ShopAnswer,
+  ChatlyConfig,
+  ChatlyLanguage,
+  ChatlyTheme,
+  ChatContext,
+  ShopProduct,
+} from './types';
 import { ensureChatlyStyles } from './styles';
 
 interface Message {
@@ -54,6 +61,34 @@ function isKnowledge(value: unknown): value is ChatlyKnowledge {
 
 let nextId = 1;
 
+const UNANSWERED_KEY = 'chatly:unanswered';
+const UNANSWERED_LIMIT = 100;
+
+/**
+ * Record a question the engine (and the optional onUnknown hook) could not
+ * answer, so the shop owner can review it and add an FAQ. Local only —
+ * a callback plus a capped localStorage list. No network calls.
+ */
+function logUnanswered(question: string, config: ChatlyConfig): void {
+  try {
+    config.onUnanswered?.(question);
+  } catch {
+    // A broken owner callback must not break the chat.
+  }
+  try {
+    const raw = window.localStorage.getItem(UNANSWERED_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const entries = Array.isArray(parsed) ? parsed : [];
+    entries.push({ question, at: new Date().toISOString(), shopName: config.shopName });
+    window.localStorage.setItem(
+      UNANSWERED_KEY,
+      JSON.stringify(entries.slice(-UNANSWERED_LIMIT)),
+    );
+  } catch {
+    // Storage unavailable (private mode, SSR, quota) — skip silently.
+  }
+}
+
 function ChatIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -95,6 +130,31 @@ function ProductCard({ product, config }: { product: ShopProduct; config: Chatly
   const currency = config.currency ?? '$';
   const stock = isInStock(product);
   const options = [...(product.sizes ?? []), ...(product.variants ?? [])];
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (addedTimer.current) clearTimeout(addedTimer.current);
+    },
+    [],
+  );
+
+  const addToCart = () => {
+    if (!config.onAddToCart) return;
+    try {
+      config.onAddToCart(product);
+    } catch {
+      // A broken cart hook must not break the chat.
+      return;
+    }
+    setAdded(true);
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 2000);
+  };
+
+  const showWhatsappOrder = Boolean(config.whatsapp) && stock !== false;
+
   return (
     <div className="ch-card">
       {product.image ? <img className="ch-card-img" src={product.image} alt="" loading="lazy" /> : null}
@@ -109,18 +169,32 @@ function ProductCard({ product, config }: { product: ShopProduct; config: Chatly
             {stock ? 'In stock' : 'Out of stock'}
           </span>
         )}
-        {config.whatsapp && stock !== false && (
-          <a
-            className="ch-card-order"
-            href={whatsappLink(
-              config.whatsapp,
-              `Hi, I'd like to order ${product.name}. Price: ${formatPrice(product.price, currency)}.`,
+        {(config.onAddToCart || showWhatsappOrder) && (
+          <div className="ch-card-actions">
+            {config.onAddToCart && (
+              <button
+                type="button"
+                className={`ch-card-add${added ? ' ch-card-add-done' : ''}`}
+                aria-live="polite"
+                onClick={addToCart}
+              >
+                {added ? 'Added ✓' : 'Add to cart'}
+              </button>
             )}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Order on WhatsApp
-          </a>
+            {showWhatsappOrder && config.whatsapp && (
+              <a
+                className="ch-card-order"
+                href={whatsappLink(
+                  config.whatsapp,
+                  `Hi, I'd like to order ${product.name}. Price: ${formatPrice(product.price, currency)}.`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Order on WhatsApp
+              </a>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -181,6 +255,124 @@ function LeadForm({ config, message }: { config: ChatlyConfig; message: string }
       </div>
       <button type="submit" className="ch-lead-btn">
         {sent ? 'Opened WhatsApp — tap send there' : 'Ask on WhatsApp'}
+      </button>
+    </form>
+  );
+}
+
+/**
+ * Guided order inside the chat, shown for 'order' intent instead of the
+ * generic lead form. With a WhatsApp number the order summary opens in
+ * WhatsApp; without one the summary stays in the chat with the store's
+ * contact details — the customer is never asked for a WhatsApp number.
+ */
+function OrderForm({ config, product }: { config: ChatlyConfig; product?: ShopProduct }) {
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [summary, setSummary] = useState<string[] | null>(null);
+  const nameId = useId();
+  const addressId = useId();
+  const phoneId = useId();
+  const currency = config.currency ?? '$';
+
+  if (summary) {
+    const contact: string[] = [];
+    if (!config.whatsapp) {
+      if (config.email) contact.push(`Email: ${config.email}`);
+      if (config.phone) contact.push(`Store phone: ${config.phone}`);
+      if (config.address) contact.push(`Store address: ${config.address}`);
+    }
+    return (
+      <div className="ch-lead ch-order" role="status">
+        <p className="ch-order-done">
+          {config.whatsapp
+            ? `Thanks${name.trim() ? `, ${name.trim()}` : ''}! We opened WhatsApp with your order — tap send there to confirm.`
+            : `Thanks${name.trim() ? `, ${name.trim()}` : ''}! Here is your order summary — please send it to ${config.shopName} to confirm:`}
+        </p>
+        <div className="ch-order-summary">
+          {summary.map((line, i) => (
+            <span key={i} className="ch-line">
+              {line}
+            </span>
+          ))}
+        </div>
+        {contact.length > 0 && (
+          <div className="ch-order-contact">
+            {contact.map((line, i) => (
+              <span key={i} className="ch-line">
+                {line}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const submit = () => {
+    const lines = [`Hi ${config.shopName}, I'd like to order:`];
+    if (product) lines.push(`${product.name} — ${formatPrice(product.price, currency)}`);
+    lines.push(`Name: ${name.trim()}`);
+    if (address.trim()) lines.push(`Address: ${address.trim()}`);
+    lines.push(`Phone: ${phone.trim()}`);
+    if (config.whatsapp) {
+      window.open(whatsappLink(config.whatsapp, lines.join('\n')), '_blank', 'noopener,noreferrer');
+    }
+    setSummary(lines);
+  };
+
+  return (
+    <form
+      className="ch-lead ch-order"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {product && (
+        <p className="ch-order-product">
+          Ordering: {product.name} — {formatPrice(product.price, currency)}
+        </p>
+      )}
+      <label className="ch-order-label" htmlFor={nameId}>
+        Your name
+      </label>
+      <input
+        id={nameId}
+        className="ch-lead-input ch-order-input"
+        placeholder="Your name"
+        autoComplete="name"
+        required
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <label className="ch-order-label" htmlFor={addressId}>
+        Delivery address
+      </label>
+      <input
+        id={addressId}
+        className="ch-lead-input ch-order-input"
+        placeholder="Delivery address"
+        autoComplete="street-address"
+        value={address}
+        onChange={(e) => setAddress(e.target.value)}
+      />
+      <label className="ch-order-label" htmlFor={phoneId}>
+        Phone number
+      </label>
+      <input
+        id={phoneId}
+        className="ch-lead-input ch-order-input"
+        placeholder="Phone number"
+        autoComplete="tel"
+        inputMode="tel"
+        required
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <button type="submit" className="ch-lead-btn">
+        {config.whatsapp ? 'Send order on WhatsApp' : 'Confirm order'}
       </button>
     </form>
   );
@@ -282,6 +474,9 @@ export function ChatlyWidget(props: ChatlyWidgetProps) {
     config.suggestedQuestions ?? defaultChips(config.language && config.language !== 'auto' ? config.language : 'en'),
   );
 
+  // Conversation memory: passed into the engine so follow-ups like
+  // "how much is it?" resolve, and refreshed from every answer.
+  const contextRef = useRef<ChatContext>({});
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -335,18 +530,25 @@ export function ChatlyWidget(props: ChatlyWidgetProps) {
       setInput('');
       setTyping(true);
 
-      const answer = answerQuestion(question, config);
+      const answer = answerQuestion(question, config, contextRef.current);
+      contextRef.current = answer.context ?? contextRef.current;
       let finalAnswer = answer;
+      let answeredByHook = false;
 
       if (answer.intent === 'unknown' && config.onUnknown) {
         try {
           const extra = await config.onUnknown(question, config);
           if (extra) {
+            answeredByHook = true;
             finalAnswer = { ...answer, text: extra, offerLead: false, whatsappMessage: undefined };
           }
         } catch {
           // Keep the honest fallback if the optional hook fails.
         }
+      }
+
+      if (finalAnswer.intent === 'unknown' && !answeredByHook) {
+        logUnanswered(question, config);
       }
 
       const delay = Math.min(500 + finalAnswer.text.length * 4, 1200);
@@ -429,8 +631,12 @@ export function ChatlyWidget(props: ChatlyWidgetProps) {
                     ))}
                   </div>
                 )}
-                {m.answer?.offerLead && (
-                  <LeadForm config={config} message={m.answer.whatsappMessage ?? m.text} />
+                {m.answer?.intent === 'order' ? (
+                  <OrderForm config={config} product={m.answer.products[0]} />
+                ) : (
+                  m.answer?.offerLead && (
+                    <LeadForm config={config} message={m.answer.whatsappMessage ?? m.text} />
+                  )
                 )}
               </div>
             ))}
