@@ -77,6 +77,7 @@ export const CHATLY_CSS = `/* Chatly widget styles. Warm, quiet, hand-made feel.
 
 .ch-launcher {
   position: fixed;
+  z-index: 2147483000;
   bottom: 22px;
   display: inline-flex;
   align-items: center;
@@ -108,6 +109,7 @@ export const CHATLY_CSS = `/* Chatly widget styles. Warm, quiet, hand-made feel.
 
 .ch-panel {
   position: fixed;
+  z-index: 2147483000;
   bottom: 88px;
   width: min(384px, calc(100vw - 32px));
   height: min(600px, calc(100dvh - 120px));
