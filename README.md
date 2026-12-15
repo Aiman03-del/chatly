@@ -24,11 +24,11 @@ Products added later are picked up automatically.
 ## Install (React / Next.js)
 
 ```bash
-npm install chatly
+npm install chatly-widget
 ```
 
 ```tsx
-import { Chatly } from 'chatly';
+import { Chatly } from 'chatly-widget';
 
 export function StoreChat() {
   return <Chatly />;
@@ -42,7 +42,7 @@ package — no extra CSS import.
 ## Install (any website, no build step)
 
 ```html
-<script src="https://unpkg.com/chatly/dist/chatly.global.js"></script>
+<script src="https://unpkg.com/chatly-widget/dist/chatly.global.js"></script>
 <script>
   Chatly.mount();
 </script>
@@ -55,7 +55,7 @@ so new products and price changes show up on their own. For knowledge from
 the whole site (every product page, shipping, FAQ), scan once:
 
 ```bash
-npx chatly scan yourstore.com --out public/chatly.knowledge.json
+npx chatly-widget scan yourstore.com --out public/chatly.knowledge.json
 ```
 
 ```tsx
@@ -96,7 +96,7 @@ answered from the site, Chatly says so honestly and offers your WhatsApp
   login, scan partially — Chatly reports exactly how much it learned.
   Product schema (JSON-LD), server-rendered pages and a sitemap scan best.
 - Stock shown only after login can't be read.
-- Full-site knowledge is a snapshot: re-run `npx chatly scan` after big
+- Full-site knowledge is a snapshot: re-run `npx chatly-widget scan` after big
   catalogue changes. The current page is always re-read live.
 
 ## Advanced: manual config

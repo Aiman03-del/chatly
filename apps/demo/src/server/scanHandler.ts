@@ -1,4 +1,4 @@
-import { scanStore, ScanError } from 'chatly/scan';
+import { scanStore, ScanError } from 'chatly-widget/scan';
 
 /**
  * Shared scan endpoint logic for the demo.

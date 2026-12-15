@@ -10,7 +10,7 @@
  */
 
 import { createInterface } from 'node:readline';
-import { scanStore, summarizeScan, ScanError } from 'chatly/scan';
+import { scanStore, summarizeScan, ScanError } from 'chatly-widget/scan';
 
 const SERVER_NAME = 'chatly-mcp';
 const SERVER_VERSION = '0.2.0';
@@ -94,7 +94,7 @@ function generateConfig(args: Record<string, unknown>): string {
     'Here is a ready-to-use Chatly config. Save it as `chatly.config.ts`:',
     '',
     '```ts',
-    "import type { ChatlyConfig } from 'chatly';",
+    "import type { ChatlyConfig } from 'chatly-widget';",
     '',
     `export const chatlyConfig: ChatlyConfig = ${JSON.stringify(config, null, 2)};`,
     '```',
@@ -129,7 +129,7 @@ function installSnippet(args: Record<string, unknown>): string {
       'Add this before `</body>` on any website — no build step, no API key, no config:',
       '',
       '```html',
-      '<script src="https://unpkg.com/chatly/dist/chatly.global.js"></script>',
+      '<script src="https://unpkg.com/chatly-widget/dist/chatly.global.js"></script>',
       '<script>',
       `  Chatly.mount(${mountArg});`,
       '</script>',
@@ -150,14 +150,14 @@ function installSnippet(args: Record<string, unknown>): string {
     'Install the package:',
     '',
     '```bash',
-    'npm install chatly',
+    'npm install chatly-widget',
     '```',
     '',
     where,
     '',
     '```tsx',
     useClient.trimEnd(),
-    "import { Chatly } from 'chatly';",
+    "import { Chatly } from 'chatly-widget';",
     '',
     'export function ChatlyWidget() {',
     `  return <Chatly${propText} />;`,
@@ -168,7 +168,7 @@ function installSnippet(args: Record<string, unknown>): string {
     'products, prices, stock, delivery, payment, and WhatsApp when the site',
     'shows one — so it can be installed before products are decided and',
     'keeps itself updated as the store changes. For full-site knowledge,',
-    'run `npx chatly scan <store-url> --out public/chatly.knowledge.json`',
+    'run `npx chatly-widget scan <store-url> --out public/chatly.knowledge.json`',
     'and pass `siteUrl`. Manual config remains available as an advanced option.',
     'The widget styles ship inside the package — no extra CSS import needed.',
   ]

@@ -6,7 +6,7 @@ import { ensureChatlyStyles } from './styles';
  * Vanilla / script-tag entry.
  *
  * Zero-config — Chatly reads the page it sits on:
- *   <script src="https://unpkg.com/chatly/dist/chatly.global.js"></script>
+ *   <script src="https://unpkg.com/chatly-widget/dist/chatly.global.js"></script>
  *   <script>Chatly.mount();</script>
  *
  * Only the WhatsApp number is worth passing, and only when your site

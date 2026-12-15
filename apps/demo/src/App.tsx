@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Chatly, knowledgeToConfig } from 'chatly';
-import type { ChatlyConfig, ChatlyKnowledge, ChatlyLanguage, ChatlyTheme, ShopProduct } from 'chatly';
+import { Chatly, knowledgeToConfig } from 'chatly-widget';
+import type { ChatlyConfig, ChatlyKnowledge, ChatlyLanguage, ChatlyTheme, ShopProduct } from 'chatly-widget';
 import { MCP_PACKAGE_NAME, PACKAGE_NAME, PRODUCT_NAME } from './brand';
 
 const SAMPLE_PRODUCTS: ShopProduct[] = [
@@ -157,10 +157,10 @@ export default function App() {
       '// That is the whole setup. Chatly reads your store itself —',
       '// products, prices, delivery, payment — and keeps itself updated.',
       knowledge
-        ? '// Full-site knowledge: npx chatly scan ' +
+        ? '// Full-site knowledge: npx chatly-widget scan ' +
           knowledge.sourceUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') +
           ' --out public/chatly.knowledge.json'
-        : '// Full-site knowledge: npx chatly scan yourstore.com --out public/chatly.knowledge.json',
+        : '// Full-site knowledge: npx chatly-widget scan yourstore.com --out public/chatly.knowledge.json',
     ].join('\n');
   }, [knowledge, whatsapp, theme]);
 
@@ -593,7 +593,7 @@ export default function App() {
               <h3>Chatly reads your store</h3>
               <p>
                 Products, prices, delivery, payment, FAQ — learned from the site itself. For
-                full-site knowledge, run <code>npx chatly scan yourstore.com</code>.
+                full-site knowledge, run <code>npx chatly-widget scan yourstore.com</code>.
               </p>
             </li>
             <li>

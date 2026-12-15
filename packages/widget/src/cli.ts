@@ -2,8 +2,8 @@
 /**
  * chatly CLI.
  *
- *   npx chatly scan yourstore.com
- *   npx chatly scan https://yourstore.com --out public/chatly.knowledge.json
+ *   npx chatly-widget scan yourstore.com
+ *   npx chatly-widget scan https://yourstore.com --out public/chatly.knowledge.json
  *
  * Reads the store website and writes what Chatly learned — products,
  * prices, delivery, payment, WhatsApp — as JSON. Nobody types a catalogue.
@@ -15,7 +15,7 @@ import { scanStore, summarizeScan, ScanError } from './scan';
 const HELP = `Chatly — paste your store link, Chatly reads it and answers your customers.
 
 Usage:
-  npx chatly scan <store-url> [--out <file>] [--max-pages <n>] [--whatsapp <number>]
+  npx chatly-widget scan <store-url> [--out <file>] [--max-pages <n>] [--whatsapp <number>]
 
 Options:
   --out <file>        Where to write the learned knowledge.
@@ -29,8 +29,8 @@ Options:
   --help              Show this help.
 
 Examples:
-  npx chatly scan yourstore.com
-  npx chatly scan https://yourstore.com --out public/chatly.knowledge.json
+  npx chatly-widget scan yourstore.com
+  npx chatly-widget scan https://yourstore.com --out public/chatly.knowledge.json
 `;
 
 function argValue(args: string[], flag: string): string | undefined {

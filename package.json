@@ -17,10 +17,10 @@
   "name": "chatly-monorepo",
   "private": true,
   "scripts": {
-    "build": "npm run build --workspace=chatly && npm run build --workspace=chatly-mcp && npm run build --workspace=@chatly/demo",
+    "build": "npm run build --workspace=chatly-widget && npm run build --workspace=chatly-mcp && npm run build --workspace=@chatly/demo",
     "dev": "npm run dev --workspace=@chatly/demo",
-    "test": "npm run test --workspace=chatly && npm run test --workspace=chatly-mcp",
-    "typecheck": "npm run typecheck --workspace=chatly && npm run typecheck --workspace=chatly-mcp && npm run typecheck --workspace=@chatly/demo"
+    "test": "npm run test --workspace=chatly-widget && npm run test --workspace=chatly-mcp",
+    "typecheck": "npm run typecheck --workspace=chatly-widget && npm run typecheck --workspace=chatly-mcp && npm run typecheck --workspace=@chatly/demo"
   },
   "version": "0.2.0",
   "workspaces": [

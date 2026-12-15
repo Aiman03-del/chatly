@@ -11,7 +11,7 @@ export default defineConfig([
     minify: true,
   },
   {
-    // Node scanner: `chatly/scan` + the `chatly` CLI bin. Kept out of the
+    // Node scanner: `chatly-widget/scan` + the `chatly` CLI bin. Kept out of the
     // browser bundle so the widget stays small.
     entry: { scan: 'src/scan.ts', cli: 'src/cli.ts' },
     format: ['esm'],

@@ -15,7 +15,7 @@ npm run build
 ## Where things live
 
 - `packages/widget` — the `chatly` package: scanner/extraction (`src/extract.ts`, `src/scan.ts`), CLI (`src/cli.ts`), answer engine (`src/engine.ts`), React widget, styles
-- `packages/mcp` — the `chatly-mcp` MCP server (stdio JSON-RPC, uses `chatly/scan`)
+- `packages/mcp` — the `chatly-mcp` MCP server (stdio JSON-RPC, uses `chatly-widget/scan`)
 - `apps/demo` — demo/landing site (Vite + React) with paste-link scan flow; `api/scan.ts` is the Vercel function, Vite middleware runs the same handler locally (`CHATLY_SCAN_ALLOW_PRIVATE=1` only for the local sample store, never in production)
 
 ## Adding a language

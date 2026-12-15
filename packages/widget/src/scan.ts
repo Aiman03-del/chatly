@@ -1,5 +1,5 @@
 /**
- * Chatly store scanner (Node entry: `chatly/scan`).
+ * Chatly store scanner (Node entry: `chatly-widget/scan`).
  *
  * Paste a store link; Chatly reads the site — homepage, sitemap, product
  * pages, shipping/payment/FAQ/contact pages — and learns the store name,

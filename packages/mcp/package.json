@@ -18,7 +18,7 @@
   "main": "./dist/index.js",
   "name": "chatly-mcp",
   "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --clean --external chatly --external chatly/scan",
+    "build": "tsup src/index.ts --format esm --dts --clean --external chatly-widget --external chatly-widget/scan",
     "test": "npm --prefix ../widget run build && npm run build && node test/smoke.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
@@ -26,6 +26,6 @@
   "types": "./dist/index.d.ts",
   "version": "0.2.0",
   "dependencies": {
-    "chatly": "^0.2.0"
+    "chatly-widget": "^0.2.0"
   }
 }

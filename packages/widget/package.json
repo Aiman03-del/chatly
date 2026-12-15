@@ -29,7 +29,7 @@
   "license": "MIT",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
-  "name": "chatly",
+  "name": "chatly-widget",
   "peerDependencies": {
     "react": ">=17",
     "react-dom": ">=17"

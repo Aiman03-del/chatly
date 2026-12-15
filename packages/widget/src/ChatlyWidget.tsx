@@ -20,7 +20,7 @@ export interface ChatlyWidgetProps {
    */
   config?: ChatlyConfig;
   /**
-   * Full-site knowledge from `npx chatly scan <url>` (chatly.knowledge.json),
+   * Full-site knowledge from `npx chatly-widget scan <url>` (chatly.knowledge.json),
    * as an object or a URL to fetch it from.
    */
   knowledge?: ChatlyKnowledge | string;
@@ -28,7 +28,7 @@ export interface ChatlyWidgetProps {
   knowledgeUrl?: string;
   /**
    * Your store URL. Chatly loads `<siteUrl>/chatly.knowledge.json` (produce
-   * it with `npx chatly scan <url>`) and merges it with what the current
+   * it with `npx chatly-widget scan <url>`) and merges it with what the current
    * page shows, so fresh prices on the page win.
    */
   siteUrl?: string;

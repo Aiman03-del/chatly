@@ -9,11 +9,11 @@ types a catalogue into config. No API key, no account, no monthly bill.
 ## Install
 
 ```bash
-npm install chatly
+npm install chatly-widget
 ```
 
 ```tsx
-import { Chatly } from 'chatly';
+import { Chatly } from 'chatly-widget';
 
 export function StoreChat() {
   return <Chatly />;
@@ -27,14 +27,14 @@ added later are picked up automatically. Styles ship in the package.
 Plain HTML:
 
 ```html
-<script src="https://unpkg.com/chatly/dist/chatly.global.js"></script>
+<script src="https://unpkg.com/chatly-widget/dist/chatly.global.js"></script>
 <script>Chatly.mount();</script>
 ```
 
 ## Full-site knowledge (CLI)
 
 ```bash
-npx chatly scan yourstore.com --out public/chatly.knowledge.json
+npx chatly-widget scan yourstore.com --out public/chatly.knowledge.json
 ```
 
 ```tsx
@@ -65,7 +65,7 @@ site. `<Chatly whatsapp="+1..." />` is an override, never a requirement.
 | `refreshOnOpen` | Re-read the page when chat opens (default `true`) |
 | `config` | Advanced/manual config (backwards compatible) |
 
-Programmatic use: `scanStore` from `chatly/scan`, plus
+Programmatic use: `scanStore` from `chatly-widget/scan`, plus
 `knowledgeFromHtml`, `extractKnowledgeFromDocument`, `knowledgeToConfig`
 and `answerQuestion` from `chatly`.
 

@@ -78,7 +78,7 @@ try {
     params: { name: 'chatly_install_snippet', arguments: { framework: 'next' } },
   });
   const snippet = await waitFor(4);
-  assert(snippet.result.content[0].text.includes("from 'chatly'"), 'next snippet imports chatly');
+  assert(snippet.result.content[0].text.includes("from 'chatly-widget'"), 'next snippet imports chatly');
   assert(snippet.result.content[0].text.includes("'use client'"), 'next snippet has use client');
   assert(snippet.result.content[0].text.includes('return <Chatly />'), 'next snippet is zero-config');
 
