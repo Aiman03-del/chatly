@@ -3,6 +3,10 @@ import { Chatly, knowledgeToConfig } from 'chatly-widget';
 import type { ChatlyConfig, ChatlyKnowledge, ChatlyLanguage, ChatlyTheme, ShopProduct } from 'chatly-widget';
 import { MCP_PACKAGE_NAME, PACKAGE_NAME, PRODUCT_NAME } from './brand';
 
+const GITHUB = 'https://github.com/Aiman03-del/chatly';
+const NPM = 'https://www.npmjs.com/package/chatly-widget';
+const INSTALL = `npm install ${PACKAGE_NAME}`;
+
 const SAMPLE_PRODUCTS: ShopProduct[] = [
   { name: 'Trail Running Shoes', price: 89, stock: 20, sizes: ['42', '43', '44', '45'], tags: ['shoes', 'running', 'sneakers'] },
   { name: 'Canvas Backpack', price: 59, stock: 8, variants: ['Olive', 'Sand', 'Black'], tags: ['bag', 'backpack'] },
@@ -11,9 +15,9 @@ const SAMPLE_PRODUCTS: ShopProduct[] = [
 ];
 
 const THEMES: Array<{ id: ChatlyTheme; label: string; swatch: string }> = [
+  { id: 'ink', label: 'Ink', swatch: '#e4572e' },
   { id: 'cream', label: 'Warm Cream', swatch: '#9a3b26' },
   { id: 'green', label: 'Deep Green', swatch: '#1d5c3f' },
-  { id: 'ink', label: 'Ink', swatch: '#23201c' },
 ];
 
 const LANGUAGES: Array<{ id: ChatlyLanguage; label: string }> = [
@@ -31,34 +35,147 @@ type ScanState =
   | { kind: 'done'; knowledge: ChatlyKnowledge }
   | { kind: 'error'; message: string };
 
-function Logo() {
+function LogoMark({ size = 18 }: { size?: number }) {
   return (
-    <span className="logo" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
+
+function useCopy(text: string) {
+  const [state, setState] = useState<'idle' | 'done' | 'error'>('idle');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('done');
+    } catch {
+      setState('error');
+    }
+    window.setTimeout(() => setState('idle'), 2200);
+  };
+  return { state, copy };
+}
+
+function CopyInstall() {
+  const { state, copy } = useCopy(INSTALL);
+  return (
+    <div className="install">
+      <code>
+        <span className="install-prompt" aria-hidden="true">$</span> {INSTALL}
+      </code>
+      <button type="button" onClick={copy} aria-label="Copy install command">
+        {state === 'done' ? 'Copied ✓' : state === 'error' ? 'Select & copy' : 'Copy'}
+      </button>
+    </div>
+  );
+}
+
+/** Static dark widget mock for the hero — the real widget is bottom-right. */
+function WidgetMock() {
+  return (
+    <div className="widget-mock" aria-hidden="true">
+      <div className="widget-head">
+        <span className="widget-avatar">G</span>
+        <span className="widget-title">
+          <strong>Glow Skin Co</strong>
+          <small>
+            <i className="dot" /> Replies instantly, day or night
+          </small>
+        </span>
+        <span className="widget-close">×</span>
+      </div>
+      <div className="widget-body">
+        <p className="msg msg-bot">Hello! Welcome to Glow Skin Co. Ask about prices, stock, delivery — anything.</p>
+        <p className="msg msg-user">How much is the Vitamin C serum?</p>
+        <p className="msg msg-bot">Vitamin C Brightening Serum: $24. In stock.</p>
+        <p className="msg msg-user">¿Cuánto cuesta el envío?</p>
+        <p className="msg msg-bot">El envío cuesta $5. Gratis en pedidos desde $75.</p>
+      </div>
+      <div className="widget-chips">
+        <span>What do you sell?</span>
+        <span>Delivery charge?</span>
+        <span>Cash on delivery?</span>
+      </div>
+      <div className="widget-input">
+        <span>Ask about price, stock, delivery…</span>
+        <span className="widget-send">➤</span>
+      </div>
+      <p className="widget-foot">Answers from the store&rsquo;s own price list · No guessing</p>
+    </div>
+  );
+}
+
+const CODE_TABS = [
+  {
+    id: 'react',
+    label: 'React / Next.js',
+    code: `npm install chatly-widget
+
+import { Chatly } from 'chatly-widget';
+
+export default function Layout({ children }) {
+  return (
+    <html>
+      <body>
+        {children}
+        <Chatly />
+      </body>
+    </html>
+  );
+}
+
+// No props required. Chatly reads the page it sits on,
+// so products added next month are picked up automatically.`,
+  },
+  {
+    id: 'vanilla',
+    label: 'Plain HTML',
+    code: `<!-- Any website, no build step -->
+<script src="https://unpkg.com/chatly-widget/dist/chatly.global.js"></script>
+<script>
+  Chatly.mount();
+</script>
+
+<!-- Full-site knowledge, generated ahead of time:
+     npx chatly-widget scan yourstore.com \\
+       --out public/chatly.knowledge.json -->`,
+  },
+  {
+    id: 'mcp',
+    label: 'MCP server',
+    code: `// Cursor / Claude Code / any MCP client
+{
+  "mcpServers": {
+    "chatly": {
+      "command": "npx",
+      "args": ["chatly-mcp"]
+    }
+  }
+}
+
+// Then ask your coding tool:
+// "Scan my store and install Chatly."`,
+  },
+] as const;
 
 export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [storeUrl, setStoreUrl] = useState('');
   const [scan, setScan] = useState<ScanState>({ kind: 'idle' });
   const [whatsapp, setWhatsapp] = useState('');
-  const [theme, setTheme] = useState<ChatlyTheme>('cream');
+  const [theme, setTheme] = useState<ChatlyTheme>('ink');
   const [language, setLanguage] = useState<ChatlyLanguage>('auto');
-  const [copied, setCopied] = useState<'idle' | 'done' | 'error'>('idle');
   const [openFaq, setOpenFaq] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [codeTab, setCodeTab] = useState<(typeof CODE_TABS)[number]['id']>('react');
 
-  // Manual config (advanced, secondary): only used before/without a scan.
   const [shopName, setShopName] = useState('Northwind Store');
   const [currency, setCurrency] = useState('$');
   const [products, setProducts] = useState<ShopProduct[]>(SAMPLE_PRODUCTS);
@@ -66,26 +183,22 @@ export default function App() {
   const knowledge = scan.kind === 'done' ? scan.knowledge : null;
 
   const config: ChatlyConfig = useMemo(() => {
-    if (knowledge) {
-      return knowledgeToConfig(knowledge, {
-        whatsapp: whatsapp.trim() || undefined,
-        theme,
-        language,
-      });
-    }
-    return {
-      shopName: shopName.trim() || 'My Store',
-      tagline: 'Replies instantly, day or night',
-      whatsapp: whatsapp.trim() || undefined,
-      currency,
-      theme,
-      language,
-      address: '214 Pine Street, Portland',
-      hours: 'Mon–Sat, 9am–9pm',
-      delivery: { charge: 5, freeAbove: 75, time: '2-3 days' },
-      payments: ['Card', 'Cash on Delivery', 'UPI', 'Pix'],
-      products,
-    };
+    const base = knowledge
+      ? knowledgeToConfig(knowledge, { whatsapp: whatsapp.trim() || undefined, theme, language })
+      : {
+          shopName: shopName.trim() || 'My Store',
+          tagline: 'Replies instantly, day or night',
+          whatsapp: whatsapp.trim() || undefined,
+          currency,
+          theme,
+          language,
+          address: '214 Pine Street, Portland',
+          hours: 'Mon–Sat, 9am–9pm',
+          delivery: { charge: 5, freeAbove: 75, time: '2-3 days' },
+          payments: ['Card', 'Cash on Delivery', 'UPI', 'Pix'],
+          products,
+        };
+    return { ...base, colorScheme: 'dark' as const, accentColor: '#e4572e' };
   }, [knowledge, whatsapp, theme, language, shopName, currency, products]);
 
   const runScan = async (rawUrl: string) => {
@@ -112,7 +225,6 @@ export default function App() {
         return;
       }
       setScan({ kind: 'done', knowledge: data.knowledge });
-      // WhatsApp is optional: prefill only when the site itself shares one.
       setWhatsapp(data.knowledge.store.whatsapp ?? '');
       setChatOpen(true);
     } catch {
@@ -120,9 +232,14 @@ export default function App() {
     }
   };
 
+  const trySampleStore = () => {
+    const url = `${window.location.origin}/sample-store/index.html`;
+    setStoreUrl(url);
+    void runScan(url);
+  };
+
   const autoScanned = useRef(false);
   useEffect(() => {
-    // Shareable demo link: ?demo=sample scans the bundled sample store.
     if (autoScanned.current) return;
     if (new URLSearchParams(window.location.search).get('demo') === 'sample') {
       autoScanned.current = true;
@@ -130,12 +247,6 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const trySampleStore = () => {
-    const url = `${window.location.origin}/sample-store/index.html`;
-    setStoreUrl(url);
-    void runScan(url);
-  };
 
   const installCode = useMemo(() => {
     const props: string[] = [];
@@ -146,7 +257,7 @@ export default function App() {
     if (theme !== 'cream') props.push(`theme="${theme}"`);
     const propText = props.length > 0 ? ` ${props.join(' ')}` : '';
     return [
-      `npm install ${PACKAGE_NAME}`,
+      INSTALL,
       '',
       `import { Chatly } from '${PACKAGE_NAME}';`,
       '',
@@ -164,15 +275,8 @@ export default function App() {
     ].join('\n');
   }, [knowledge, whatsapp, theme]);
 
-  const copyInstall = async () => {
-    try {
-      await navigator.clipboard.writeText(installCode);
-      setCopied('done');
-    } catch {
-      setCopied('error');
-    }
-    setTimeout(() => setCopied('idle'), 2600);
-  };
+  const installCopy = useCopy(installCode);
+  const tabCopy = useCopy(CODE_TABS.find((t) => t.id === codeTab)?.code ?? '');
 
   const updateProduct = (index: number, patch: Partial<ShopProduct>) => {
     setProducts((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
@@ -184,7 +288,9 @@ export default function App() {
         knowledge.summary.hasDelivery ? 'delivery info' : null,
         knowledge.summary.hasPayments ? `payment: ${knowledge.payments.join(', ')}` : null,
         knowledge.summary.faqs > 0 ? `${knowledge.summary.faqs} FAQ answers` : null,
-        knowledge.summary.hasWhatsapp ? 'WhatsApp found on the site' : 'no WhatsApp on the site — that is fine, it is optional',
+        knowledge.summary.hasWhatsapp
+          ? 'WhatsApp found on the site'
+          : 'no WhatsApp on the site — that is fine, it is optional',
       ].filter(Boolean)
     : [];
 
@@ -199,11 +305,11 @@ export default function App() {
     },
     {
       q: 'Is it really free? Where is the catch?',
-      a: 'There is no catch and no bill. Chatly is open source under the MIT license. Answers are worked out in the customer\u2019s browser from your own site\u2019s data, so there is no AI API to pay for and no server to run.',
+      a: 'There is no catch and no bill. Chatly is open source under the MIT license. Answers are worked out in the customer’s browser from your own site’s data, so there is no AI API to pay for and no server to run.',
     },
     {
-      q: 'Will it invent prices or promise stock I don\u2019t have?',
-      a: 'No. Chatly only answers from facts it read on your site, each with its source page. If something is not on the site, it says it doesn\u2019t know instead of guessing.',
+      q: 'Will it invent prices or promise stock I don’t have?',
+      a: 'No. Chatly only answers from facts it read on your site, each with its source page. If something is not on the site, it says it doesn’t know instead of guessing.',
     },
     {
       q: 'What if my site needs JavaScript to show products?',
@@ -223,138 +329,141 @@ export default function App() {
     <div className="page">
       <header className="nav">
         <a className="brand" href="#top" aria-label={`${PRODUCT_NAME} home`}>
-          <Logo />
-          <span>{PRODUCT_NAME}</span>
+          <span className="brand-mark">
+            <LogoMark />
+          </span>
+          {PRODUCT_NAME}
         </a>
         <nav className="nav-links" aria-label="Main">
-          <a href="#try">Try it</a>
+          <a href="#try">Live demo</a>
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
           <a href="#faq">FAQ</a>
+          <a href={NPM}>npm</a>
+          <a className="nav-gh" href={GITHUB}>
+            GitHub
+          </a>
         </nav>
-        <button type="button" className="btn btn-small" onClick={() => setChatOpen(true)}>
-          Try the live chat
-        </button>
       </header>
 
       <main id="top">
         <section className="hero">
           <div className="hero-copy">
-            <p className="eyebrow">Free · Open source · No API key · No config catalogue</p>
-            <h1>Paste your store link. Chatly reads it and answers your customers.</h1>
+            <p className="eyebrow">
+              <span className="badge">v0.2.0</span> {PACKAGE_NAME} · MIT · no API key
+            </p>
+            <h1>
+              A chat widget that
+              <br />
+              reads your store.
+            </h1>
             <p className="lede">
-              {PRODUCT_NAME} learns your store from the website itself — products, prices,
-              stock, delivery, payment — then answers customers instantly, in their own
-              language, even when you&rsquo;re away. Nobody types 50 products into a config
-              file. Paid chat tools charge every month for this. {PRODUCT_NAME} is free, forever.
+              Paste your store link. {PRODUCT_NAME} scans products, prices, stock, delivery and
+              payment from the site itself and answers customers in five languages. Zero config
+              catalogue. Zero invented prices.
             </p>
-            <form
-              className="scan-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void runScan(storeUrl);
-              }}
-            >
-              <label className="sr-only" htmlFor="store-url">
-                Your store link
-              </label>
-              <input
-                id="store-url"
-                className="scan-input"
-                placeholder="yourstore.com"
-                inputMode="url"
-                autoComplete="url"
-                value={storeUrl}
-                onChange={(e) => setStoreUrl(e.target.value)}
-              />
-              <button type="submit" className="btn btn-large" disabled={scan.kind === 'scanning'}>
-                {scan.kind === 'scanning' ? 'Reading your store…' : 'Read my store'}
+            <div className="terminal" aria-hidden="true">
+              <div className="terminal-bar">
+                <span />
+                <span />
+                <span />
+                <em>terminal</em>
+              </div>
+              <pre>{`$ npm install chatly-widget
+$ npx chatly-widget scan yourstore.com
+✓ learned 62 products · delivery · FAQ
+✓ WhatsApp found — leads on`}</pre>
+            </div>
+            <CopyInstall />
+            <div className="hero-actions">
+              <a className="btn btn-primary" href="#try">
+                Live demo
+              </a>
+              <button type="button" className="btn" onClick={() => setChatOpen(true)}>
+                Open the chat
               </button>
-            </form>
-            <p className="scan-hint">
-              No store handy?{' '}
-              <button type="button" className="link-btn" onClick={trySampleStore}>
-                Try the sample skincare store
-              </button>{' '}
-              — 12 products, read live.
-            </p>
-            {scan.kind === 'scanning' && (
-              <p className="scan-status" role="status">
-                Reading {scan.url} — homepage, sitemap, product, shipping and FAQ pages…
-              </p>
-            )}
-            {scan.kind === 'error' && (
-              <p className="scan-error" role="alert">
-                {scan.message}
-              </p>
-            )}
-            {knowledge && (
-              <div className="learned" role="status">
-                <strong>
-                  Chatly learned {knowledge.store.name ?? 'your store'} from {knowledge.summary.pages}{' '}
-                  page{knowledge.summary.pages === 1 ? '' : 's'}:
-                </strong>{' '}
-                {learnedBits.join(' · ')}. Open the chat and ask about a product.
-                {knowledge.warnings.length > 0 && (
-                  <span className="learned-notes"> {knowledge.warnings.join(' ')}</span>
-                )}
-              </div>
-            )}
-            <ul className="trust-row" aria-label="Highlights">
-              <li>One-line install</li>
-              <li>Reads your site itself</li>
-              <li>5 languages built in</li>
-              <li>MIT licensed</li>
-            </ul>
-          </div>
-
-          <div className="hero-visual" aria-hidden="true">
-            <div className="store-card">
-              <div className="store-head">
-                <span className="store-dot" />
-                <span>{config.shopName}</span>
-                <span className="store-open">Open</span>
-              </div>
-              <div className="store-grid">
-                {config.products.slice(0, 4).map((p) => (
-                  <div className="store-item" key={p.name}>
-                    <div className="store-thumb">{p.name.charAt(0)}</div>
-                    <div className="store-item-name">{p.name}</div>
-                    <div className="store-item-price">
-                      {config.currency ?? '$'}
-                      {p.price.toLocaleString('en-US')}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="preview-chat">
-                <div className="preview-q">How much is the {config.products[0]?.name ?? 'first product'}?</div>
-                <div className="preview-a">
-                  {config.products[0]
-                    ? `${config.products[0].name}: ${config.currency ?? '$'}${config.products[0].price}.`
-                    : 'Ask me about prices, stock or delivery.'}
-                </div>
-                <div className="preview-q">¿Y el envío?</div>
-                <div className="preview-a">
-                  {config.delivery?.charge !== undefined
-                    ? `El envío cuesta ${config.currency ?? '$'}${config.delivery.charge}.`
-                    : 'Delivery details are on the store site.'}
-                </div>
-              </div>
+              <a className="btn" href={GITHUB}>
+                GitHub
+              </a>
             </div>
           </div>
+          <div className="hero-visual">
+            <WidgetMock />
+          </div>
+        </section>
+
+        <section className="strip" aria-label="Package facts">
+          <span>~20 KB gzip</span>
+          <span>React 17+</span>
+          <span>Script-tag build</span>
+          <span>MCP server included</span>
+          <span>5 languages</span>
+          <span>MIT</span>
         </section>
 
         <section className="section" id="try">
           <div className="section-head">
-            <h2>Install it like icons or animation — once, at the start</h2>
+            <p className="section-eyebrow">{'// live demo'}</p>
+            <h2>Paste your store link. Watch it learn.</h2>
             <p>
-              Developers add {PRODUCT_NAME} when a project begins, before products are even
-              decided. It reads the store as it grows, so prices and products never go stale
-              in a config file. WhatsApp is optional: if your site shows a number, Chatly
-              finds it; if not, it never asks.
+              This is the real scanner, running now. It reads public pages only — homepage,
+              sitemap, product, shipping and FAQ — then the chat below answers from what it found.
+              Nobody types 50 products into a config file.
             </p>
           </div>
+
+          <form
+            className="scan-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runScan(storeUrl);
+            }}
+          >
+            <label className="sr-only" htmlFor="store-url">
+              Your store link
+            </label>
+            <input
+              id="store-url"
+              className="scan-input"
+              placeholder="yourstore.com"
+              inputMode="url"
+              autoComplete="url"
+              value={storeUrl}
+              onChange={(e) => setStoreUrl(e.target.value)}
+            />
+            <button type="submit" className="btn btn-primary btn-large" disabled={scan.kind === 'scanning'}>
+              {scan.kind === 'scanning' ? 'Reading your store…' : 'Read my store'}
+            </button>
+          </form>
+          <p className="scan-hint">
+            No store handy?{' '}
+            <button type="button" className="link-btn" onClick={trySampleStore}>
+              Try the sample skincare store
+            </button>{' '}
+            — 12 products, read live.
+          </p>
+          {scan.kind === 'scanning' && (
+            <p className="scan-status" role="status">
+              Reading {scan.url} — homepage, sitemap, product, shipping and FAQ pages…
+            </p>
+          )}
+          {scan.kind === 'error' && (
+            <p className="scan-error" role="alert">
+              {scan.message}
+            </p>
+          )}
+          {knowledge && (
+            <div className="learned" role="status">
+              <strong>
+                Chatly learned {knowledge.store.name ?? 'your store'} from {knowledge.summary.pages}{' '}
+                page{knowledge.summary.pages === 1 ? '' : 's'}:
+              </strong>{' '}
+              {learnedBits.join(' · ')}. Open the chat and ask about a product.
+              {knowledge.warnings.length > 0 && (
+                <span className="learned-notes"> {knowledge.warnings.join(' ')}</span>
+              )}
+            </div>
+          )}
 
           <div className="playground">
             <div className="panel">
@@ -457,7 +566,7 @@ export default function App() {
               </fieldset>
 
               <div className="panel-actions">
-                <button type="button" className="btn" onClick={() => setChatOpen(true)}>
+                <button type="button" className="btn btn-primary" onClick={() => setChatOpen(true)}>
                   Open the chat
                 </button>
                 <button
@@ -537,8 +646,12 @@ export default function App() {
             <div className="panel code-panel">
               <div className="code-head">
                 <h3>Your install code</h3>
-                <button type="button" className="btn btn-small" onClick={copyInstall}>
-                  {copied === 'done' ? 'Copied ✓' : copied === 'error' ? 'Copy failed — select it manually' : 'Copy code'}
+                <button type="button" className="btn btn-small" onClick={installCopy.copy}>
+                  {installCopy.state === 'done'
+                    ? 'Copied ✓'
+                    : installCopy.state === 'error'
+                      ? 'Copy failed — select it manually'
+                      : 'Copy code'}
                 </button>
               </div>
               <pre className="code" tabIndex={0} aria-label="Install code">
@@ -553,19 +666,54 @@ export default function App() {
           </div>
         </section>
 
+        <section className="section" id="how">
+          <div className="section-head">
+            <p className="section-eyebrow">{'// how it works'}</p>
+            <h2>Live on your store in three steps</h2>
+          </div>
+          <ol className="steps">
+            <li>
+              <span className="step-num">01</span>
+              <h3>Install</h3>
+              <p>
+                <code>npm install {PACKAGE_NAME}</code> and render <code>&lt;Chatly /&gt;</code> —
+                or one script tag on any website. Add it at project start, before products exist.
+              </p>
+            </li>
+            <li>
+              <span className="step-num">02</span>
+              <h3>Chatly reads your store</h3>
+              <p>
+                Products, prices, delivery, payment, FAQ — learned from the site itself. For
+                full-site knowledge, run <code>npx chatly-widget scan yourstore.com</code>.
+              </p>
+            </li>
+            <li>
+              <span className="step-num">03</span>
+              <h3>Customers get answers</h3>
+              <p>
+                Instant answers day or night, in their language. Hard questions go to your
+                WhatsApp when your site shares one — otherwise an honest answer and your contact
+                route.
+              </p>
+            </li>
+          </ol>
+        </section>
+
         <section className="section" id="features">
           <div className="section-head">
+            <p className="section-eyebrow">{'// features'}</p>
             <h2>Built for the questions customers actually ask</h2>
             <p>Not a general chatbot. A store assistant that knows your catalogue because it read your store.</p>
           </div>
           <div className="feature-grid">
             {[
-              ['It reads your store itself', 'Homepage, sitemap, product, shipping and FAQ pages — products, prices, stock, delivery and payment are learned from the site, never typed into config.'],
+              ['Reads your site itself', 'Homepage, sitemap, product, shipping and FAQ pages — products, prices, stock, delivery and payment are learned from the site, never typed into config.'],
               ['Install before products exist', 'Add it at project start like icons or animation. Products decided later are picked up automatically; the widget re-reads the page on every visit.'],
               ['Never invents a price', 'Every fact carries its source page. Unknown questions get an honest answer — and a WhatsApp handoff only when your site shares a number.'],
               ['WhatsApp optional, never demanded', 'Number on the site? Chatly finds and uses it. No number? It works without it and never asks your customers for one.'],
-              ['Speaks your customer\u2019s language', 'English, Spanish, Portuguese, Hindi and Bangla built in, auto-detected per message. Prices stay exactly as your site shows them.'],
-              ['Free in the real sense', 'No API key, no account, no monthly bill, no tracking. Answers run in the browser; scanning happens when you ask for it.'],
+              ['Five languages built in', 'English, Spanish, Portuguese, Hindi and Bangla, auto-detected per message. Prices stay exactly as your site shows them.'],
+              ['Also an MCP server', `${MCP_PACKAGE_NAME} lets Cursor or Claude Code scan a store and install Chatly for you, in one step. No API key, no monthly bill.`],
             ].map(([title, body]) => (
               <article className="feature" key={title}>
                 <h3>{title}</h3>
@@ -575,80 +723,80 @@ export default function App() {
           </div>
         </section>
 
-        <section className="section" id="how">
+        <section className="section" id="code">
           <div className="section-head">
-            <h2>Live on your store in three steps</h2>
+            <p className="section-eyebrow">{'// the entire integration'}</p>
+            <h2>One component. That is the whole setup.</h2>
           </div>
-          <ol className="steps">
-            <li>
-              <span className="step-num">1</span>
-              <h3>Install</h3>
-              <p>
-                <code>npm install {PACKAGE_NAME}</code> and render <code>&lt;Chatly /&gt;</code> —
-                or one script tag on any website.
-              </p>
-            </li>
-            <li>
-              <span className="step-num">2</span>
-              <h3>Chatly reads your store</h3>
-              <p>
-                Products, prices, delivery, payment, FAQ — learned from the site itself. For
-                full-site knowledge, run <code>npx chatly-widget scan yourstore.com</code>.
-              </p>
-            </li>
-            <li>
-              <span className="step-num">3</span>
-              <h3>Customers get answers</h3>
-              <p>
-                Instant answers day or night. Hard questions go to your WhatsApp when your site
-                shares one — otherwise customers get an honest answer and your contact route.
-              </p>
-            </li>
-          </ol>
+          <div className="code-tabs" role="tablist" aria-label="Install examples">
+            {CODE_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={codeTab === t.id}
+                className={codeTab === t.id ? 'code-tab code-tab-active' : 'code-tab'}
+                onClick={() => setCodeTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+            <button type="button" className="btn btn-small code-tab-copy" onClick={tabCopy.copy}>
+              {tabCopy.state === 'done' ? 'Copied ✓' : tabCopy.state === 'error' ? 'Select & copy' : 'Copy'}
+            </button>
+          </div>
+          <pre className="code code-block" tabIndex={0} aria-label="Code example">
+            {CODE_TABS.find((t) => t.id === codeTab)?.code}
+          </pre>
+        </section>
 
+        <section className="section">
           <div className="compare">
             <h3>{PRODUCT_NAME} vs paid chat tools</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col"></th>
-                  <th scope="col">{PRODUCT_NAME}</th>
-                  <th scope="col">Paid chat tools</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">Price</th>
-                  <td>Free, open source</td>
-                  <td>Monthly subscription, per seat or per chat</td>
-                </tr>
-                <tr>
-                  <th scope="row">Setup</th>
-                  <td>One line — it reads your store itself</td>
-                  <td>Dashboard, training, integrations, typed catalogues</td>
-                </tr>
-                <tr>
-                  <th scope="row">API key / account</th>
-                  <td>None needed</td>
-                  <td>Account, keys, usage limits</td>
-                </tr>
-                <tr>
-                  <th scope="row">Your product data</th>
-                  <td>Read from your own site, stays yours</td>
-                  <td>Uploaded to their servers</td>
-                </tr>
-                <tr>
-                  <th scope="row">Answers</th>
-                  <td>Only from your site — never invented</td>
-                  <td>Generated, can hallucinate prices</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col"></th>
+                    <th scope="col">{PRODUCT_NAME}</th>
+                    <th scope="col">Paid chat tools</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Price</th>
+                    <td>Free, open source</td>
+                    <td>Monthly subscription, per seat or per chat</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Setup</th>
+                    <td>One line — it reads your store itself</td>
+                    <td>Dashboard, training, integrations, typed catalogues</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">API key / account</th>
+                    <td>None needed</td>
+                    <td>Account, keys, usage limits</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Your product data</th>
+                    <td>Read from your own site, stays yours</td>
+                    <td>Uploaded to their servers</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Answers</th>
+                    <td>Only from your site — never invented</td>
+                    <td>Generated, can hallucinate prices</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
         <section className="section" id="faq">
           <div className="section-head">
+            <p className="section-eyebrow">{'// faq'}</p>
             <h2>Questions, answered honestly</h2>
           </div>
           <div className="faq-list">
@@ -671,14 +819,22 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <div className="brand">
-          <Logo />
+        <div className="footer-brand">
+          <span className="brand-mark">
+            <LogoMark />
+          </span>
           <span>{PRODUCT_NAME}</span>
         </div>
         <p>
           Free and open source under the MIT license. Built for stores everywhere — the ones
           answering &ldquo;price?&rdquo; at midnight.
         </p>
+        <nav className="footer-links" aria-label="Footer">
+          <a href={NPM}>npm · {PACKAGE_NAME}</a>
+          <a href="https://www.npmjs.com/package/chatly-mcp">npm · {MCP_PACKAGE_NAME}</a>
+          <a href={GITHUB}>GitHub</a>
+          <a href={`${GITHUB}#readme`}>Docs</a>
+        </nav>
         <p className="footer-small">
           The sample store is fictional. Scanning reads public pages only and respects size,
           time and page limits.
