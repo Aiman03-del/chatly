@@ -1,4 +1,4 @@
-import { handleScan } from '../src/server/scanHandler';
+import { handleScan } from '../src/server/scanHandler.js';
 
 /**
  * Vercel serverless function: POST /api/scan { url }
